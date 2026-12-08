@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@sveltejs/adapter-bun": "^1.0.3",
-    "@sveltejs/kit": "^3.5.1",
+    "@sveltejs/kit": "^3.5.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/bun": "^1.4.5",
     "@types/nodemailer": "^8.0.2",
