@@ -23,7 +23,7 @@
     "@types/sanitize-html": "^2.16.2",
     "@typescript/native": "npm:typescript@7",
     "marked": "^18.4.1",
-    "nodemailer": "^10.6.5",
+    "nodemailer": "^10.6.6",
     "oxlint": "^1.97.0",
     "sanitize-html": "^2.18.2",
     "svelte": "^5.60.2",
