@@ -22,7 +22,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/sanitize-html": "^2.16.2",
     "@typescript/native": "npm:typescript@7",
-    "marked": "^18.4.1",
+    "marked": "^18.4.2",
     "nodemailer": "^10.6.7",
     "oxlint": "^1.98.0",
     "sanitize-html": "^2.18.2",
