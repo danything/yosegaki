@@ -2,6 +2,8 @@ import { error } from "@sveltejs/kit";
 
 import { asset } from "#lib/server/asset.js";
 
+import type { RequestHandler } from "./$types";
+
 // embed.js が import() で読む本体とチャンク。ビルド時に全部抱え込む
 // (イメージには build/ しか入らない)
 const files = import.meta.glob<string>("../../../../widget-dist/embed/*.js", {
@@ -20,7 +22,7 @@ const handlers = new Map(
   }),
 );
 
-export const GET = ({ params, request }) => {
+export const GET: RequestHandler = ({ params, request }) => {
   const serve = handlers.get(params.file);
   if (!serve) error(404, "not found");
   return serve(request);
