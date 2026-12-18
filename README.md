@@ -222,7 +222,7 @@ bun i
 bun run dev          # 埋め込みを一度ビルドしてから SvelteKit の dev サーバ
 bun run dev:widget   # 別ターミナルで埋め込みを監視ビルド
 bun run lint         # oxlint + bun fmt --check (整形は bun run format)
-bun run check        # svelte-check
+bun run check        # 型 (tsc)
 bun test
 ```
 
