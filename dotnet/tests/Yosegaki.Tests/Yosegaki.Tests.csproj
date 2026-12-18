@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Yosegaki/Yosegaki.csproj" />
+    <None Include="markdown-golden.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

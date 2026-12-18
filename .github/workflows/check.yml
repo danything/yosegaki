@@ -40,7 +40,7 @@ jobs:
       # Native AOT の publish (トリムと AOT の警告もエラー) と、今のサーバとの突き合わせ
       - run: docker build -t yosegaki-a .
       - run: docker build -f dotnet/Dockerfile -t yosegaki-b .
-      - run: sh dotnet/compare/run.sh --shared
+      - run: sh dotnet/compare/run.sh
         env:
           A_IMAGE: yosegaki-a
           B_IMAGE: yosegaki-b

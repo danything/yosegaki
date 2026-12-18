@@ -2,11 +2,11 @@
 //
 //   bun dotnet/compare/compare.ts <A の URL> <B の URL> [--shared]
 //
-// --shared: A と B が同じ DB (同じボリューム) を読む。書き込みは A にだけ投げ、読み出しを比べる
-//           (.NET 版に書き込みがまだ無い間の形)。無ければ書き込みも両方に投げて比べる (DB は別々)。
+// 既定: 書き込みも両方に投げて比べる (DB は別々)。
+// --shared: A と B が同じ DB (同じボリューム) を読む。書き込みは A にだけ投げ、読み出しを比べる。
 // --wait: 始める前に両方の health が返るまで待つ。
 // 両方とも ALLOWED_ORIGINS=https://blog.example・SECRET=$COMPARE_SECRET・MODERATION=links・
-// MAX_LINKS=1・RATE_LIMIT_MAX=1000・ADMIN_NAME=kanri で起動しておく (run.sh がそうする)。
+// MAX_LINKS=1・RATE_LIMIT_MAX=1000・ADMIN_NAME=kanri・BLOCK_WORDS=Casino,spam で起動しておく (run.sh がそうする)。
 import { createHmac } from "node:crypto";
 
 const [a, b] = process.argv.slice(2).filter((x) => !x.startsWith("--"));
@@ -351,6 +351,221 @@ const reads: Req[] = [
   { name: "末尾の / embed.js?x=1", path: "/embed.js/?x=1" },
 ];
 
+// 書き込みの残り。読み出しのあとに投げる (承認や削除で読み出しの前提が変わるので)。--shared では投げない
+const P = (body: Record<string, unknown>) => ({
+  page: PAGE,
+  name: "x",
+  body: "b",
+  ...body,
+});
+const like = (
+  id: number,
+  visitor?: string,
+  body: unknown = { value: true },
+): Req => ({
+  name: `いいね ${id} ${visitor ?? "(X-Visitor 無し)"} ${JSON.stringify(body)}`,
+  method: "PUT",
+  path: `/api/v1/comments/${id}/like`,
+  visitor,
+  body,
+  write: true,
+});
+const patch = (
+  name: string,
+  id: number,
+  body: unknown,
+  extra: Partial<Req> = {},
+): Req => ({
+  name,
+  method: "PATCH",
+  path: `/api/v1/comments/${id}`,
+  body,
+  write: true,
+  ...extra,
+});
+const del = (
+  name: string,
+  id: number | string,
+  extra: Partial<Req> = {},
+): Req => ({
+  name,
+  method: "DELETE",
+  path: `/api/v1/comments/${id}`,
+  write: true,
+  ...extra,
+});
+const writes: Req[] = [
+  post(
+    "投稿 JSON でない",
+    "h-visitor-0001",
+    {},
+    { body: undefined, raw: "nope" },
+  ),
+  post("投稿 配列", "h-visitor-0001", {}, { body: undefined, raw: "[]" }),
+  post("投稿 null", "h-visitor-0001", {}, { body: undefined, raw: "null" }),
+  post("投稿 ハニーポット", "h-visitor-0001", P({ hp: "bot" })),
+  post("投稿 ハニーポットが数", "h-visitor-0001", P({ hp: 1 })),
+  post("投稿 page 無し", "h-visitor-0001", { name: "x", body: "b" }),
+  post("投稿 page が数", "h-visitor-0001", P({ page: 1 })),
+  post(
+    "投稿 許可していないオリジンの page",
+    "h-visitor-0001",
+    P({ page: "https://evil.example/a" }),
+  ),
+  post("投稿 name 無し", "h-visitor-0001", P({ name: undefined })),
+  post("投稿 name が空白", "h-visitor-0001", P({ name: " 　 " })),
+  post("投稿 name が数", "h-visitor-0001", P({ name: 1 })),
+  post("投稿 name が長い", "h-visitor-0001", P({ name: "あ".repeat(51) })),
+  post("投稿 title が長い", "h-visitor-0001", P({ title: "t".repeat(301) })),
+  post("投稿 email が不正", "h-visitor-0001", P({ email: "a@b" })),
+  post(
+    "投稿 website が ftp",
+    "h-visitor-0001",
+    P({ website: "ftp://x.example" }),
+  ),
+  post(
+    "投稿 本文が 512K を超える",
+    "h-visitor-0001",
+    P({ body: "b".repeat(600_000) }),
+  ),
+  post("投稿 body が長い", "h-visitor-0001", P({ body: "b".repeat(4001) })),
+  post(
+    "投稿 body が script だけ",
+    "h-visitor-0001",
+    P({ body: "<script>x</script>" }),
+  ),
+  post("投稿 parent_id が文字列", "h-visitor-0001", P({ parent_id: "1" })),
+  post("投稿 parent_id が小数", "h-visitor-0001", P({ parent_id: 1.5 })),
+  post("投稿 parent_id が無い", "h-visitor-0001", P({ parent_id: 999 })),
+  post("投稿 parent_id が別の記事", "h-visitor-0001", P({ parent_id: 5 })),
+  post("投稿 parent_id が承認待ち", "h-visitor-0001", P({ parent_id: 6 })),
+  post(
+    "投稿 parent_id が 1.0 と null の通知",
+    "h-visitor-0001",
+    P({ parent_id: 1.0, notify: true, website: "" }),
+  ),
+  post(
+    "投稿 X-Visitor 無し",
+    "",
+    P({ body: "~一本~ と ~~二本~~ と www.example.com" }),
+  ),
+  post(
+    "投稿 ブロックする語 (大文字小文字は見ない)",
+    "h-visitor-0001",
+    P({ body: "CASINO" }),
+  ),
+  {
+    name: "プレビュー",
+    method: "POST",
+    path: "/api/v1/preview",
+    body: { body: "# 見出し\n\n- [ ] a" },
+    write: true,
+  },
+  {
+    name: "プレビュー body 無し",
+    method: "POST",
+    path: "/api/v1/preview",
+    body: {},
+    write: true,
+  },
+  {
+    name: "プレビュー body が数",
+    method: "POST",
+    path: "/api/v1/preview",
+    body: { body: 1 },
+    write: true,
+  },
+  {
+    name: "プレビュー JSON でない",
+    method: "POST",
+    path: "/api/v1/preview",
+    raw: "x",
+    write: true,
+  },
+  like(1, "bob-visitor-001", { value: false }),
+  like(1, "bob-visitor-001", { value: false }),
+  like(1, "carol-visitor-01", { value: "no" }),
+  like(1),
+  like(6, "bob-visitor-001"),
+  like(999, "bob-visitor-001"),
+  like(0, "bob-visitor-001"),
+  like(1, "bob-visitor-001", "x"),
+  { name: "405 GET like", path: "/api/v1/comments/1/like" },
+  patch(
+    "編集 本人",
+    2,
+    { body: "直した **太字**", name: " bob2 ", website: "https://bob.example" },
+    { visitor: "bob-visitor-001" },
+  ),
+  patch(
+    "編集 website を null",
+    2,
+    { body: "再び", website: null },
+    { visitor: "bob-visitor-001" },
+  ),
+  patch(
+    "編集 name が null",
+    2,
+    { body: "再び", name: null },
+    { visitor: "bob-visitor-001" },
+  ),
+  patch(
+    "編集 website が不正",
+    2,
+    { body: "再び", website: "x" },
+    { visitor: "bob-visitor-001" },
+  ),
+  patch("編集 body 無し", 2, {}, { visitor: "bob-visitor-001" }),
+  patch("編集 他人", 2, { body: "乗っ取り" }, { visitor: "alice-visitor-01" }),
+  patch("編集 管理者", 1, { body: "管理者が直した" }, { admin: true }),
+  patch("編集 無い", 999, { body: "x" }, { admin: true }),
+  patch("編集 JSON でない", 2, undefined, {
+    visitor: "bob-visitor-001",
+    raw: "x",
+  }),
+  {
+    name: "承認 管理者でない",
+    method: "POST",
+    path: "/api/v1/admin/comments/6/approve",
+    write: true,
+  },
+  {
+    name: "承認",
+    method: "POST",
+    path: "/api/v1/admin/comments/6/approve",
+    admin: true,
+    write: true,
+  },
+  {
+    name: "承認 もう一度",
+    method: "POST",
+    path: "/api/v1/admin/comments/6/approve",
+    admin: true,
+    write: true,
+  },
+  {
+    name: "承認 無い",
+    method: "POST",
+    path: "/api/v1/admin/comments/999/approve",
+    admin: true,
+    write: true,
+  },
+  del("削除 他人", 7, { visitor: "alice-visitor-01" }),
+  del("削除 無い", 999, { admin: true }),
+  del("削除 abc", "abc", { admin: true }),
+  del("削除 本人 (返信なし)", 7, { visitor: "frank-visitor-1" }),
+  del("削除 4 (墓標 3 も消える)", 4, { visitor: "alice-visitor-01" }),
+  del("削除 管理者 (返信あり)", 1, { admin: true }),
+  { name: "あとの一覧 管理者", path: list("&sort=oldest"), admin: true },
+  {
+    name: "あとの一覧 bob",
+    path: list("&sort=oldest"),
+    visitor: "bob-visitor-001",
+  },
+  { name: "あとの検索", path: "/api/v1/admin/comments", admin: true },
+  { name: "あとの 1 件 3", path: "/api/v1/comments/3" },
+];
+
 // 時刻と版はサーバごとに違うので伏せる
 const MASK = new Set(["created_at", "updated_at", "version", "expires_at"]);
 function mask(v: unknown): unknown {
@@ -477,5 +692,9 @@ for (const r of seed) {
 }
 console.log("読み出し:");
 for (const r of reads) await compare(r);
+if (!shared) {
+  console.log("書き込みの残り:");
+  for (const r of writes) await compare(r);
+}
 console.log(diffs === 0 ? "全部同じ" : `${diffs} 件違う`);
 process.exit(diffs === 0 ? 0 : 1);

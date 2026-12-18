@@ -15,6 +15,10 @@ namespace Yosegaki;
 [JsonSerializable(typeof(ConfigBody))]
 [JsonSerializable(typeof(AdminMe))]
 [JsonSerializable(typeof(Dictionary<string, long>))]
+[JsonSerializable(typeof(Accepted))]
+[JsonSerializable(typeof(PreviewBody))]
+[JsonSerializable(typeof(LikeResult))]
+[JsonSerializable(typeof(DeleteResult))]
 public sealed partial class YosegakiJson : JsonSerializerContext;
 
 /// <summary>アプリを組む。Program.cs とテストが同じものを使う (テストは設定を直に渡す)</summary>
@@ -37,6 +41,8 @@ public static class App
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls(settings.Urls);
+        // adapter-bun と同じ本文の上限 (BODY_SIZE_LIMIT の既定 512K)。超えたら 413
+        builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 512 * 1024);
         builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
         builder.Services.ConfigureHttpJsonOptions(o =>
         {
@@ -47,6 +53,9 @@ public static class App
         builder.Services.AddSingleton(settings);
         builder.Services.AddSingleton<Auth>();
         builder.Services.AddSingleton<Comments>();
+        builder.Services.AddSingleton<Markdown>();
+        builder.Services.AddSingleton<Notifier>();
+        builder.Services.AddHttpClient<Turnstile>();
         configure?.Invoke(builder);
 
         var app = builder.Build();
@@ -118,6 +127,10 @@ public static class App
             catch (ApiException e) when (!http.Response.HasStarted)
             {
                 await WriteError(http, e);
+            }
+            catch (BadHttpRequestException e) when (!http.Response.HasStarted)
+            {
+                http.Response.StatusCode = e.StatusCode;
             }
             catch (Exception e) when (api && !http.Response.HasStarted)
             {
