@@ -39,7 +39,8 @@ public sealed class Notifier(HttpClient http, Settings settings, Comments commen
             message.To.Add(MailboxAddress.Parse(to));
             message.Subject = subject;
             message.Body = new TextPart("plain") { Text = text };
-            using var smtp = new SmtpClient();
+            // 相手が黙ったときに裏の送信がいつまでも残らないよう、既定の 2 分より短く切る
+            using var smtp = new SmtpClient { Timeout = 30_000 };
             // SMTP_SECURE=true は最初から TLS (465)。それ以外は相手が対応していれば STARTTLS (nodemailer と同じ)
             await smtp.ConnectAsync(settings.Smtp.Host, settings.Smtp.Port,
                 settings.Smtp.Secure ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTlsWhenAvailable);
