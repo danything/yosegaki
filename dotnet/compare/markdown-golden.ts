@@ -1,4 +1,4 @@
-// 今のサーバの Markdown (marked + sanitize-html) で markdown-cases.json を描き、.NET 版のテストが読む正解を書き出す。
+// SvelteKit 版の Markdown (marked + sanitize-html) で markdown-cases.json を描き、.NET 版のテストが読む正解を書き出す。
 //
 //   bun dotnet/compare/markdown-golden.ts > dotnet/tests/Yosegaki.Tests/markdown-golden.json
 //
