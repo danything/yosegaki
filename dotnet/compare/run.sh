@@ -15,8 +15,9 @@ id=$$
 net="yosegaki-compare-$id"
 va="yosegaki-compare-a-$id"
 vb="yosegaki-compare-b-$id"
+vc="yosegaki-compare-c-$id"
 cleanup() {
-  $D rm -f "$va" "$vb" >/dev/null 2>&1 || true
+  $D rm -f "$va" "$vb" "$vc" >/dev/null 2>&1 || true
   $D volume rm "$va" "$vb" >/dev/null 2>&1 || true
   $D network rm "$net" >/dev/null 2>&1 || true
 }
@@ -31,13 +32,16 @@ $D volume create "$vb" >/dev/null
 vol_b="$vb"
 [ -n "$shared" ] && vol_b="$va"
 envs="-e ALLOWED_ORIGINS=https://blog.example -e SECRET=${COMPARE_SECRET:-compare-secret} -e MODERATION=links -e MAX_LINKS=1 -e RATE_LIMIT_MAX=1000 -e ADMIN_NAME=kanri -e BLOCK_WORDS=Casino,spam"
+# 知らせ (webhook とメール) は compare.ts のコンテナ (sink.ts) が受ける
+notify="-e WEBHOOK_URL=http://$vc:9000/"
+mail="-e SMTP_HOST=$vc -e SMTP_FROM=yosegaki@blog.example -e ADMIN_EMAIL=admin@blog.example -e SMTP_PORT="
 # shellcheck disable=SC2086
-$D run -d --name "$va" --network "$net" -v "$va:/usr/src/app/data" $envs "$A_IMAGE" >/dev/null
+$D run -d --name "$va" --network "$net" -v "$va:/usr/src/app/data" $envs ${notify}a ${mail}2525 "$A_IMAGE" >/dev/null
 # shellcheck disable=SC2086
-$D run -d --name "$vb" --network "$net" -v "$vol_b:/usr/src/app/data" $envs "$B_IMAGE" >/dev/null
+$D run -d --name "$vb" --network "$net" -v "$vol_b:/usr/src/app/data" $envs ${notify}b ${mail}2526 "$B_IMAGE" >/dev/null
 
 status=0
-$D run --rm --network "$net" -v "$dir:/compare:ro" -e "COMPARE_SECRET=${COMPARE_SECRET:-compare-secret}" \
+$D run --rm --name "$vc" --network "$net" -v "$dir:/compare:ro" -e "COMPARE_SECRET=${COMPARE_SECRET:-compare-secret}" \
   oven/bun:1.4.5-slim bun /compare/compare.ts "http://$va:3000" "http://$vb:3000" $shared --wait || status=$?
 if [ "$status" -ne 0 ]; then
   echo "--- A のログ" && $D logs "$va" 2>&1 | tail -20

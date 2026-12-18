@@ -44,6 +44,7 @@ public static class App
         // adapter-bun と同じ本文の上限 (BODY_SIZE_LIMIT の既定 512K)。超えたら 413
         builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 512 * 1024);
         builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+        builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
         builder.Services.ConfigureHttpJsonOptions(o =>
         {
             o.SerializerOptions.TypeInfoResolverChain.Insert(0, YosegakiJson.Default);
@@ -54,8 +55,12 @@ public static class App
         builder.Services.AddSingleton<Auth>();
         builder.Services.AddSingleton<Comments>();
         builder.Services.AddSingleton<Markdown>();
-        builder.Services.AddSingleton<Notifier>();
-        builder.Services.AddHttpClient<Turnstile>();
+        // 外へ出る HTTP (Turnstile・webhook・OIDC)。どれも起動時に一度だけ作って持ち続けるので、
+        // 接続は 5 分で作り直して DNS の変化を拾う
+        static SocketsHttpHandler Handler() => new() { PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
+        builder.Services.AddHttpClient<Turnstile>().ConfigurePrimaryHttpMessageHandler(Handler);
+        builder.Services.AddHttpClient<Notifier>().ConfigurePrimaryHttpMessageHandler(Handler);
+        builder.Services.AddHttpClient<Oidc>().ConfigurePrimaryHttpMessageHandler(Handler);
         configure?.Invoke(builder);
 
         var app = builder.Build();
@@ -65,14 +70,31 @@ public static class App
         _ = app.Services.GetRequiredService<Comments>();
 
         // SvelteKit の trailingSlash: 'never' と同じく、末尾の / は相対の 308 で外させる
+        // 外すのは、外した道があるときだけ (無ければそのまま 404)。外した道で一度引いてみる
         app.Use((http, next) =>
         {
             var path = http.Request.Path.Value ?? "/";
-            if (path.Length <= 1 || !path.EndsWith('/')) return next(http);
             var trimmed = path.TrimEnd('/');
-            http.Response.StatusCode = StatusCodes.Status308PermanentRedirect;
-            http.Response.Headers.Location = $"../{trimmed[(trimmed.LastIndexOf('/') + 1)..]}{http.Request.QueryString}";
-            return Task.CompletedTask;
+            if (trimmed.Length > 0 && trimmed.Length < path.Length)
+            {
+                http.Items[SlashKey] = path;
+                http.Request.Path = trimmed;
+            }
+            return next(http);
+        });
+        app.UseRouting();
+        app.Use((http, next) =>
+        {
+            if (http.Items[SlashKey] is not string path) return next(http);
+            if (http.GetEndpoint() is { } e && e.Metadata.GetMetadata<NotFoundPage>() is null)
+            {
+                var trimmed = path.TrimEnd('/');
+                http.Response.StatusCode = StatusCodes.Status308PermanentRedirect;
+                http.Response.Headers.Location = $"../{trimmed[(trimmed.LastIndexOf('/') + 1)..]}{http.Request.QueryString}";
+                return Task.CompletedTask;
+            }
+            http.Request.Path = path;
+            return next(http);
         });
 
         app.Use(async (http, next) =>
@@ -148,9 +170,33 @@ public static class App
         app.MapMethods("/embed/{file}", Api.GetHead, (string file, HttpRequest r) =>
             files.TryGetValue(file, out var a) ? a.Serve(r) : (IResult)TypedResults.Json(new KitError(404, "not found"), Json.KitError, statusCode: 404));
 
+        Pages.Map(app, settings);
         MapMethodNotAllowed(app);
+        // どの道にも当たらないものは SvelteKit と同じく HTML の 404 (/api の下も)
+        app.MapFallback(() => Results.Content(NotFoundHtml, "text/html; charset=utf-8", statusCode: 404))
+            .WithMetadata(new NotFoundPage());
         return app;
     }
+
+    const string SlashKey = "yosegaki.slash";
+
+    sealed class NotFoundPage;
+
+    const string NotFoundHtml = """
+        <!doctype html>
+        <html lang="ja">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+            <title>404</title>
+          </head>
+          <body>
+            <h1>404</h1>
+            <p>Not Found</p>
+          </body>
+        </html>
+        """;
 
     // SvelteKit の ENDPOINT_METHODS の並び
     static readonly string[] KitMethods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"];
@@ -168,7 +214,8 @@ public static class App
             .GroupBy(e => e.Pattern, e => e.Methods)
             .Select(g => (Pattern: g.Key, Methods: g.SelectMany(m => m).ToHashSet()))
             .ToList();
-        foreach (var (pattern, methods) in routes)
+        // ページの道 (/) は Pages が自分で 405 を返す
+        foreach (var (pattern, methods) in routes.Where(r => r.Pattern != "/"))
         {
             var allow = string.Join(", ", KitMethods.Where(methods.Contains));
             var others = KitMethods.Append("QUERY").Where(m => !methods.Contains(m)).ToArray();
