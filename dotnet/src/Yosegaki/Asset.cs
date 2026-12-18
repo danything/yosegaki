@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 namespace Yosegaki;
 
 /// <summary>
-/// ウィジェットの生成物を配る (src/lib/server/asset.ts)。起動時に読み込み、圧縮は最初に要求されたときに一度だけ作る
+/// ウィジェットの生成物を配る。起動時に読み込み、圧縮は最初に要求されたときに一度だけ作る
 /// (前段のプロキシは圧縮しない)。他のオリジンから import() で読まれるので CORS を許す。
 /// <list type="bullet">
 /// <item>entry: 埋め込み先の HTML が固定の URL で指すもの (embed.js, widget.css)</item>

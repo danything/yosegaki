@@ -24,7 +24,7 @@ public sealed record ConfigBody(
     string TurnstileSiteKey,
     string Version);
 
-/// <summary>/api/v1 の道 (src/routes/api/v1 と同じ形)</summary>
+/// <summary>/api/v1 の道</summary>
 public static partial class Api
 {
     static readonly string[] Statuses = ["approved", "pending", "deleted"];

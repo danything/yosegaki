@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Yosegaki;
 
-/// <summary>設定はすべて環境変数 (名前と既定は src/lib/server/env.ts と同じ)。起動時に一度だけ読む</summary>
+/// <summary>設定はすべて環境変数 (名前と既定は Bun 版と同じ)。起動時に一度だけ読む</summary>
 public sealed record Settings
 {
     /// <summary>SQLite のパス。ディレクトリは無ければ作る</summary>

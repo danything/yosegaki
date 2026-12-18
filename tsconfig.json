@@ -1,12 +1,18 @@
 {
-  "extends": "$app/tsconfig",
   // .svelte を TS に変換して tsc に見せる (scripts/typecheck.ts)
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "compilerOptions": {
-    "rewriteRelativeImportExtensions": true,
-    "sourceMap": true,
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true,
     "strict": true,
-    "types": ["bun", "$app/types"]
+    "types": ["bun", "vite/client"]
   },
-  "include": ["src", "tests", "scripts", "vite.config.ts"]
+  "include": ["src", "scripts", "vite.widget.config.ts"]
 }

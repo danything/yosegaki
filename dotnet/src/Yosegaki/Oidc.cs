@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace Yosegaki;
 
 /// <summary>
-/// 管理者の OIDC ログイン (認可コード + PKCE。src/lib/server/oidc.ts)。ウィジェットはポップアップで
+/// 管理者の OIDC ログイン (認可コード + PKCE)。ウィジェットはポップアップで
 /// /admin/login を開き、/admin/callback が postMessage でトークンを返す。
 /// id_token は token endpoint から TLS で直接受け取るので署名は見ない (OIDC Core 3.1.3.7)。
 /// 代わりに aud / iss / exp / nonce を <see cref="Admit"/> で確かめる

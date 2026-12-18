@@ -39,7 +39,7 @@ public sealed record CommentList(PageInfo Page, List<PublicComment> Comments, lo
 
 public enum Sort { Newest, Oldest, Popular }
 
-/// <summary>コメントの DB (src/lib/server/db.ts と comments.ts)。スキーマは今のサーバと同じものを読み書きする</summary>
+/// <summary>コメントの DB。スキーマは今のサーバと同じものを読み書きする</summary>
 public sealed partial class Comments
 {
     readonly string connectionString;

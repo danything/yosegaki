@@ -4,35 +4,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun run build:widget && bun --bun vite dev",
     "dev:widget": "vite build -c vite.widget.config.ts --watch",
-    "build:widget": "svelte-kit sync && vite build -c vite.widget.config.ts",
-    "build": "bun run build:widget && bun --bun vite build",
-    "start": "bun ./build",
-    "test": "bun test",
-    "check": "svelte-kit sync && bun scripts/typecheck.ts",
+    "build:widget": "vite build -c vite.widget.config.ts",
+    "check": "bun scripts/typecheck.ts",
     "lint": "oxlint && bun fmt --check",
     "format": "oxlint --fix && bun fmt"
   },
   "devDependencies": {
-    "@sveltejs/adapter-bun": "^1.0.3",
-    "@sveltejs/kit": "^3.5.3",
     "@sveltejs/ts-content-mapper": "^0.2.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/bun": "^1.4.5",
-    "@types/nodemailer": "^8.0.2",
-    "@types/sanitize-html": "^2.16.2",
     "@typescript/native": "npm:typescript@7.1.2",
-    "marked": "^18.4.2",
-    "nodemailer": "^10.6.7",
     "oxlint": "^1.98.0",
-    "sanitize-html": "^2.19.0",
     "svelte": "^5.61.1",
     "typescript": "~6.0.3",
     "vite": "^8.4.4"
-  },
-  "imports": {
-    "#lib": "./src/lib/index.js",
-    "#lib/*": "./src/lib/*"
   }
 }

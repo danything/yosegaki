@@ -1,14 +1,15 @@
 #!/bin/sh
 # Bun 版 (A) と .NET 版 (B) のイメージを並べて起動し、compare.ts で応答を突き合わせる。
+# A は既定で Bun 版の最後のイメージ (#130、c25e222)。SvelteKit 版のソースはもう無い。
 # 3 つとも専用の網 (10.231.77.0/24) に置き、compare.ts も Bun のコンテナで動かす (手元に Bun は要らない)。
 #
-#   A_IMAGE=<Bun 版の最後のイメージ (check.yml)> B_IMAGE=yosegaki dotnet/compare/run.sh [--shared]
+#   B_IMAGE=yosegaki dotnet/compare/run.sh [--shared]
 #
 # DOCKER で docker 互換の CLI を変えられる (手元は DOCKER=wslc)。
 # COMPARE_DIR はこのディレクトリをコンテナに見せるときのパス (Windows の wslc では D:/... の形)
 set -eu
 D=${DOCKER:-docker}
-: "${A_IMAGE:?A_IMAGE を指定する}"
+A_IMAGE=${A_IMAGE:-ghcr.io/danything/yosegaki:c25e2228a562aa951cc90ca11e332555a469efa3}
 : "${B_IMAGE:?B_IMAGE を指定する}"
 dir=${COMPARE_DIR:-$(cd "$(dirname "$0")" && pwd)}
 id=$$

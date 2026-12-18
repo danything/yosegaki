@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Yosegaki;
 
-/// <summary>Cloudflare Turnstile にトークンを照会する (src/lib/server/turnstile.ts)。通らなければ 403</summary>
+/// <summary>Cloudflare Turnstile にトークンを照会する。通らなければ 403</summary>
 public sealed class Turnstile(HttpClient http, Settings settings, ILogger<Turnstile> logger)
 {
     public const string Endpoint = "https://challenges.cloudflare.com/turnstile/v0/siteverify";

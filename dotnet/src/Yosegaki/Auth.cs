@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Yosegaki;
 
-/// <summary>訪問者と管理者の見分け (src/lib/server/auth.ts と同じ値を作る)</summary>
+/// <summary>訪問者と管理者の見分け (Bun 版と同じ値を作る)</summary>
 public sealed class Auth(Settings settings)
 {
     public static string Sha256Hex(string text) =>

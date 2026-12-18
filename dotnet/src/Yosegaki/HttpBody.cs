@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Yosegaki;
 
-/// <summary>リクエストの JSON の本文 (src/lib/server/http.ts の body と str)</summary>
+/// <summary>リクエストの JSON の本文</summary>
 public static partial class Http
 {
     /// <summary>JSON のオブジェクトを読む。Content-Type は見ない (今のサーバと同じ)</summary>

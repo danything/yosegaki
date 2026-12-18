@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Yosegaki.Tests;
 
 /// <summary>
-/// 今のサーバ (marked + sanitize-html) の出力と突き合わせる。正解は dotnet/compare/markdown-golden.ts が書いた
+/// Bun 版のサーバ (marked + sanitize-html) の出力と突き合わせる。正解は Bun 版で書き出した
 /// markdown-golden.json。違いを認めたものは KnownDiffs に入れる
 /// </summary>
 [TestClass]

@@ -18,7 +18,6 @@ jobs:
       - run: bun run build:widget
       - run: bun run lint
       - run: bun run check
-      - run: bun test
       - run: helm lint charts/yosegaki
 
   # サーバ (dotnet/)。Bun 版の最後のイメージと同じ応答を返すかを compare で確かめる
@@ -41,6 +40,4 @@ jobs:
       - run: docker build -t yosegaki-b .
       - run: sh dotnet/compare/run.sh
         env:
-          # #130 (c25e222) で出た、Bun で動く最後のイメージ
-          A_IMAGE: ghcr.io/danything/yosegaki:c25e2228a562aa951cc90ca11e332555a469efa3
           B_IMAGE: yosegaki-b

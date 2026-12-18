@@ -19,7 +19,7 @@ if (!a || !b) {
 }
 const secret = process.env.COMPARE_SECRET ?? "compare-secret";
 
-// 管理者トークン (src/lib/server/auth.ts の issueAdminToken と同じ形)
+// 管理者トークン (Auth.cs と同じ形)
 const exp = String(Date.now() + 86400_000);
 const admin = `${exp}.${createHmac("sha256", secret).update(`admin:${exp}`).digest("base64url")}`;
 
