@@ -88,7 +88,7 @@ export default defineConfig(({ command }) => ({
       configFile: false,
       emitCss: false,
       compilerOptions: { css: "injected", discloseVersion: false },
-      // Svelte の警告はビルドで落とす (vite.config.ts と同じ)
+      // Svelte の警告はビルドで落とす
       onwarn(warning, handler) {
         handler(warning);
         if (command === "build") process.exitCode = 1;
