@@ -17,6 +17,6 @@ jobs:
       - run: bun i --frozen-lockfile
       - run: bun run build:widget
       - run: bun run lint
-      - run: bunx svelte-kit sync && bunx svelte-check --tsconfig ./tsconfig.json --tsgo
+      - run: bunx svelte-kit sync && bunx svelte-check --tsconfig ./tsconfig.json
       - run: bun test
       - run: helm lint charts/yosegaki
