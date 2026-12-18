@@ -20,6 +20,12 @@ public sealed class Auth(Settings settings)
         return Sha256Hex($"visitor:{visitor}");
     }
 
+    /// <summary>レート制限用。IP をそのまま残さない</summary>
+    public string IpHash(string ip) => Sha256Hex($"{settings.Secret}:ip:{ip}");
+
+    /// <summary>Gravatar 用</summary>
+    public static string EmailHash(string email) => Sha256Hex(Http.JsTrim(email).ToLowerInvariant());
+
     string Sign(string payload) =>
         Base64Url.EncodeToString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(settings.Secret), Encoding.UTF8.GetBytes(payload)));
 

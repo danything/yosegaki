@@ -9,7 +9,7 @@ public sealed class ApiException(int status, string code, string message) : Exce
     public string Code { get; } = code;
 }
 
-public static class Http
+public static partial class Http
 {
     static ApiException BadRequest(string message) => new(400, "bad_request", message);
 

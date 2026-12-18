@@ -25,7 +25,7 @@ public sealed record ConfigBody(
     string Version);
 
 /// <summary>/api/v1 の道 (src/routes/api/v1 と同じ形)</summary>
-public static class Api
+public static partial class Api
 {
     static readonly string[] Statuses = ["approved", "pending", "deleted"];
     // SvelteKit は GET の道で HEAD にも答える (本文は付けない)
@@ -112,10 +112,12 @@ public static class Api
             var status = (string?)q["status"];
             if (!string.IsNullOrEmpty(status) && !Statuses.Contains(status))
                 throw new ApiException(400, "bad_request", "status が不正");
-            var text = ((string?)q["q"] ?? "").Trim();
+            var text = Http.JsTrim((string?)q["q"] ?? "");
             if (text.Length > 200) text = text[..200];
             return FeedResult(comments.Search(text, string.IsNullOrEmpty(status) ? null : status, FeedOf(http, viewer)));
         });
+
+        MapWrites(v1, app, settings);
     }
 
     internal static ApiException NotFound() => new(404, "not_found", "見つからない");

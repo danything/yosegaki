@@ -40,7 +40,7 @@ public sealed record CommentList(PageInfo Page, List<PublicComment> Comments, lo
 public enum Sort { Newest, Oldest, Popular }
 
 /// <summary>コメントの DB (src/lib/server/db.ts と comments.ts)。スキーマは今のサーバと同じものを読み書きする</summary>
-public sealed class Comments
+public sealed partial class Comments
 {
     readonly string connectionString;
     readonly Settings settings;
@@ -118,10 +118,11 @@ public sealed class Comments
         return c;
     }
 
-    static void Exec(SqliteConnection c, string sql)
+    static void Exec(SqliteConnection c, string sql, Action<SqliteCommand>? bind = null)
     {
         using var cmd = c.CreateCommand();
         cmd.CommandText = sql;
+        bind?.Invoke(cmd);
         cmd.ExecuteNonQuery();
     }
 

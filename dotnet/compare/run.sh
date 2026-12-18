@@ -30,7 +30,7 @@ $D volume create "$vb" >/dev/null
 # --shared では同じボリュームを両方に付ける (A が書いた DB を B が読む)
 vol_b="$vb"
 [ -n "$shared" ] && vol_b="$va"
-envs="-e ALLOWED_ORIGINS=https://blog.example -e SECRET=${COMPARE_SECRET:-compare-secret} -e MODERATION=links -e MAX_LINKS=1 -e RATE_LIMIT_MAX=1000 -e ADMIN_NAME=kanri"
+envs="-e ALLOWED_ORIGINS=https://blog.example -e SECRET=${COMPARE_SECRET:-compare-secret} -e MODERATION=links -e MAX_LINKS=1 -e RATE_LIMIT_MAX=1000 -e ADMIN_NAME=kanri -e BLOCK_WORDS=Casino,spam"
 # shellcheck disable=SC2086
 $D run -d --name "$va" --network "$net" -v "$va:/usr/src/app/data" $envs "$A_IMAGE" >/dev/null
 # shellcheck disable=SC2086
