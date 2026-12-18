@@ -37,6 +37,16 @@ public static partial class Http
         if (value is null || value.Value.ValueKind == JsonValueKind.Null)
             return required ? throw new ApiException(400, "bad_request", $"{name} は必須") : "";
         if (value.Value.ValueKind != JsonValueKind.String) throw new ApiException(400, "bad_request", $"{name} は文字列");
-        return Str(value.Value.GetString(), max, name, required);
+        string? text;
+        // 対にならないサロゲート ("\ud800") は .NET の文字列にできない。今のサーバは受け付けるが、500 にはせず 400 で返す
+        try
+        {
+            text = value.Value.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            throw new ApiException(400, "bad_request", $"{name} を読めない");
+        }
+        return Str(text, max, name, required);
     }
 }

@@ -87,4 +87,12 @@ public sealed class HttpTests
     [DataRow(null, null)]
     public void 圧縮はbrを優先しq0は断られたものとみなす(string? header, string? expected) =>
         Assert.AreEqual(expected, Asset.PickEncoding(header));
+
+    [TestMethod]
+    public void 対にならないサロゲートは400()
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse("""{"name":"\ud800"}""");
+        var e = Assert.ThrowsExactly<ApiException>(() => Http.Str(doc.RootElement, "name", 50, "name"));
+        Assert.AreEqual(400, e.Status);
+    }
 }
