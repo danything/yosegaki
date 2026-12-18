@@ -19,3 +19,7 @@
 /renovate.json
 /compose.yml
 /compose.override.yml
+
+# .NET 版のスパイク (dotnet/) の手元のビルド結果
+/dotnet/**/bin/
+/dotnet/**/obj/

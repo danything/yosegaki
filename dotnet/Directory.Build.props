@@ -1,0 +1,13 @@
+<Project>
+  <!-- .NET のプロジェクト (src/ と tests/ の全部) で共通の設定 -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- 時刻は UTC の ISO 8601 だけで、表示はウィジェットがする。ICU は要らない (実行イメージの chiseled に ICU は無い) -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RootNamespace>Yosegaki</RootNamespace>
+  </PropertyGroup>
+</Project>

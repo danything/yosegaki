@@ -20,3 +20,27 @@ jobs:
       - run: bun run check
       - run: bun test
       - run: helm lint charts/yosegaki
+
+  # .NET 版 (dotnet/)。切り替えまでは今のサーバと並べて置き、同じ応答を返すかを compare で確かめる
+  dotnet:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: dotnet/global.json
+      - run: dotnet restore dotnet/Yosegaki.slnx
+      # C# の整形と analyzer (直さず、差分があれば落とす)
+      - run: dotnet format dotnet/Yosegaki.slnx --verify-no-changes --no-restore
+      # ビルド (警告もエラー)
+      - run: dotnet build dotnet/Yosegaki.slnx --no-restore
+      - run: dotnet run --project dotnet/tests/Yosegaki.Tests --no-build
+      # Native AOT の publish (トリムと AOT の警告もエラー) と、今のサーバとの突き合わせ
+      - run: docker build -t yosegaki-a .
+      - run: docker build -f dotnet/Dockerfile -t yosegaki-b .
+      - run: sh dotnet/compare/run.sh --shared
+        env:
+          A_IMAGE: yosegaki-a
+          B_IMAGE: yosegaki-b
