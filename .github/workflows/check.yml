@@ -21,7 +21,7 @@ jobs:
       - run: bun test
       - run: helm lint charts/yosegaki
 
-  # .NET 版 (dotnet/)。切り替えまでは今のサーバと並べて置き、同じ応答を返すかを compare で確かめる
+  # サーバ (dotnet/)。Bun 版の最後のイメージと同じ応答を返すかを compare で確かめる
   dotnet:
     runs-on: ubuntu-latest
     permissions:
