@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Yosegaki;
 
-/// <summary>API のエラー。{error, message} の JSON 1 種類に揃えて返す (src/lib/server/http.ts)</summary>
+/// <summary>API のエラー。{error, message} の JSON 1 種類に揃えて返す</summary>
 public sealed class ApiException(int status, string code, string message) : Exception(message)
 {
     public int Status { get; } = status;

@@ -16,7 +16,7 @@ public sealed record WebhookBody(string Event, WebhookComment Comment, WebhookPa
 [JsonSerializable(typeof(WebhookBody))]
 public sealed partial class NotifyJson : JsonSerializerContext;
 
-/// <summary>新着の知らせ (src/lib/server/notify.ts)。メール (SMTP_HOST があるとき) と webhook (WEBHOOK_URL があるとき)</summary>
+/// <summary>新着の知らせ。メール (SMTP_HOST があるとき) と webhook (WEBHOOK_URL があるとき)</summary>
 public sealed class Notifier(HttpClient http, Settings settings, Comments comments, ILogger<Notifier> logger)
 {
     static readonly NotifyJson Json = new(new JsonSerializerOptions

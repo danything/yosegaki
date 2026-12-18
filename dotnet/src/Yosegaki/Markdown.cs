@@ -12,7 +12,7 @@ using Markdig.Syntax.Inlines;
 namespace Yosegaki;
 
 /// <summary>
-/// Markdown を、埋め込み先に安全に差せる HTML にする (src/lib/server/markdown.ts)。
+/// Markdown を、埋め込み先に安全に差せる HTML にする。
 /// Markdig で GFM (表・タスクリスト・取り消し線・自動リンク・改行は &lt;br&gt;) を描き、
 /// marked と同じ形になるよう描き方をいくつか差し替えてから <see cref="Sanitizer"/> に通す
 /// </summary>

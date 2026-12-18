@@ -230,12 +230,11 @@ bun i
 bun run dev:widget   # 埋め込みを監視ビルド
 bun run lint         # oxlint + bun fmt --check (整形は bun run format)
 bun run check        # 型 (tsc)
-bun test
 ```
 
 [genkan](https://github.com/DAnything/genkan) があれば `docker compose up` で https://yosegaki.localhost に本番と同じイメージが立ち、トップのデモページにそのサーバ自身の埋め込みが貼ってある。
 
-`dotnet/compare/` は Bun 版の最後のイメージと並べて同じリクエストを投げ、応答・webhook・メールを突き合わせる (CI の `dotnet` が回す)。`bun run dev` と `src/lib/server/`・`src/routes/` は、その比べる元にした SvelteKit 版のサーバ。
+`dotnet/compare/` は Bun 版の最後のイメージと並べて同じリクエストを投げ、応答・webhook・メールを突き合わせる (CI の `dotnet` が回す)。SvelteKit 版のソースは消したので、比べる元はそのイメージ (c25e222) だけ。
 
 ```
 dotnet/src/Yosegaki/   サーバ。App (道と CORS) / Api・ApiWrite (エンドポイント) / Comments (SQLite) / Markdown・Sanitizer / Oidc / Notifier / Pages

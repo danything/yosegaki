@@ -11,7 +11,7 @@ public sealed record CommentPatch(string BodyMd, string BodyHtml, string? Name, 
 public sealed record LikeResult(long Likes, bool Liked);
 public sealed record DeleteResult(long Id, bool Tombstone);
 
-/// <summary>コメントの書き込み (src/lib/server/comments.ts の後半)</summary>
+/// <summary>コメントの書き込み</summary>
 public sealed partial class Comments
 {
     public void UpsertPage(string key, string title, string url)

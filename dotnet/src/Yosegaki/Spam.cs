@@ -1,7 +1,7 @@
 namespace Yosegaki;
 
 /// <summary>
-/// 投稿を公開するか承認待ちにするか (src/lib/server/spam.ts)。管理者は常に公開。
+/// 投稿を公開するか承認待ちにするか。管理者は常に公開。
 /// bot の遮断は Turnstile とハニーポットの仕事で、ここは人間の投稿の振り分け
 /// </summary>
 public static class Spam

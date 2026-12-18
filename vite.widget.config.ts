@@ -1,4 +1,4 @@
-// 埋め込みスクリプトのビルド。SvelteKit とは別に、素の Svelte コンポーネントを
+// 埋め込みスクリプトのビルド。素の Svelte コンポーネントを
 // widget-dist/ に出す (src の外: 型の検査に生成物を読ませないため)。出すものは 2 種類。
 //
 // - embed/*.js: 本体 (app.ts) と、通知パネル・Turnstile などの後から読むチャンク。
@@ -9,8 +9,7 @@
 //
 // CSS は widget.css を文字列で本体に抱え込み、実行時に <style> として差す
 // (data-css="false" で差さない)。
-// 配るのは static/ ではなく routes/embed.js と routes/embed/[file]: static だと
-// adapter-bun が hooks の手前で返してしまい、Cache-Control も ETag も付けられない。
+// 配るのはサーバ (dotnet/src/Yosegaki/Asset.cs) で、起動時に widget-dist/ を読む。
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { build, defineConfig, type Plugin } from "vite";
 

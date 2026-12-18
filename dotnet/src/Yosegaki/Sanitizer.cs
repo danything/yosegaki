@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace Yosegaki;
 
 /// <summary>
-/// HTML を許可リストで掃除する (src/lib/server/markdown.ts の sanitize-html の設定と同じ結果を出す)。
+/// HTML を許可リストで掃除する (Bun 版の sanitize-html の設定と同じ結果を出す)。
 /// Markdig が出した HTML と、Markdown に混ぜられた生の HTML の両方が通る。
 /// <list type="bullet">
 /// <item>許可していないタグは外して中の文字は残す。script・style・textarea・option は中身ごと捨てる</item>
