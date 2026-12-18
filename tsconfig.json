@@ -1,6 +1,6 @@
 {
   "extends": "$app/tsconfig",
-  // TypeScript 7.1 からは、これが無いと svelte-check --tsgo が .svelte を検査しない
+  // .svelte を TS に変換して tsc に見せる (scripts/typecheck.ts)
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "compilerOptions": {
     "rewriteRelativeImportExtensions": true,
@@ -8,5 +8,5 @@
     "strict": true,
     "types": ["bun", "$app/types"]
   },
-  "include": ["src", "tests", "vite.config.ts"]
+  "include": ["src", "tests", "scripts", "vite.config.ts"]
 }

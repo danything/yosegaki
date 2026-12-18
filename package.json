@@ -10,7 +10,7 @@
     "build": "bun run build:widget && bun --bun vite build",
     "start": "bun ./build",
     "test": "bun test",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --tsgo",
+    "check": "svelte-kit sync && bun scripts/typecheck.ts",
     "lint": "oxlint && bun fmt --check",
     "format": "oxlint --fix && bun fmt"
   },
@@ -28,7 +28,6 @@
     "oxlint": "^1.98.0",
     "sanitize-html": "^2.19.0",
     "svelte": "^5.61.1",
-    "svelte-check": "^4.8.1",
     "typescript": "~6.0.3",
     "vite": "^8.4.4"
   },

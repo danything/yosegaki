@@ -1,5 +1,5 @@
 // 埋め込みスクリプトのビルド。SvelteKit とは別に、素の Svelte コンポーネントを
-// widget-dist/ に出す (src の外: svelte-check に生成物を読ませないため)。出すものは 2 種類。
+// widget-dist/ に出す (src の外: 型の検査に生成物を読ませないため)。出すものは 2 種類。
 //
 // - embed/*.js: 本体 (app.ts) と、通知パネル・Turnstile などの後から読むチャンク。
 //   ES モジュールで、ファイル名にハッシュが入るので immutable で配れる
@@ -83,12 +83,17 @@ function entry(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
     svelte({
       configFile: false,
       emitCss: false,
       compilerOptions: { css: "injected", discloseVersion: false },
+      // Svelte の警告はビルドで落とす (vite.config.ts と同じ)
+      onwarn(warning, handler) {
+        handler(warning);
+        if (command === "build") process.exitCode = 1;
+      },
     }),
     entry(),
   ],
@@ -112,4 +117,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));
