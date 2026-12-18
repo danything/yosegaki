@@ -53,6 +53,7 @@ public sealed record Settings
     public string Version { get; init; } = "dev";
     /// <summary>ウィジェットの生成物 (widget-dist/ と widget.css) を置いた場所</summary>
     public string WidgetDir { get; init; } = "widget";
+    public string StaticDir { get; init; } = "static";
 
     public sealed record SmtpSettings
     {
@@ -149,6 +150,7 @@ public sealed record Settings
             Urls = $"http://{NonEmpty("HOST") ?? "0.0.0.0"}:{NonEmpty("PORT") ?? "3000"}",
             Version = NonEmpty("APP_VERSION") ?? "dev",
             WidgetDir = NonEmpty("WIDGET_DIR") ?? "widget",
+            StaticDir = NonEmpty("STATIC_DIR") ?? "static",
         };
     }
 

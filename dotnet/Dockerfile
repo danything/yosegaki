@@ -52,5 +52,6 @@ ENV APP_VERSION=$APP_VERSION
 COPY --from=build --chown=1000:1000 /out/data ./data
 COPY --from=build /out/app ./
 COPY --from=widget /out/widget ./widget
+COPY static/favicon.svg ./static/
 USER 1000:1000
 ENTRYPOINT ["./Yosegaki"]

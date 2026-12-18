@@ -9,6 +9,8 @@
 // MAX_LINKS=1・RATE_LIMIT_MAX=1000・ADMIN_NAME=kanri・BLOCK_WORDS=Casino,spam で起動しておく (run.sh がそうする)。
 import { createHmac } from "node:crypto";
 
+import { received } from "./sink";
+
 const [a, b] = process.argv.slice(2).filter((x) => !x.startsWith("--"));
 const shared = process.argv.includes("--shared");
 if (!a || !b) {
@@ -36,6 +38,8 @@ interface Req {
   body?: unknown;
   /** 生の本文 (JSON でないものを送るとき) */
   raw?: string;
+  /** 本文は比べない (状態と content-type だけ)。作りが違って同じにならないページ */
+  loose?: boolean;
   /** 書き込み。--shared では A にだけ投げる */
   write?: boolean;
 }
@@ -349,6 +353,20 @@ const reads: Req[] = [
   { name: "405 OPTIONS embed.js", method: "OPTIONS", path: "/embed.js" },
   { name: "末尾の / health", path: "/api/v1/health/" },
   { name: "末尾の / embed.js?x=1", path: "/embed.js/?x=1" },
+  { name: "デモページ", path: "/", loose: true },
+  { name: "favicon", path: "/favicon.svg", loose: true },
+  { name: "無いページ", path: "/nope", loose: true },
+  { name: "無いページの末尾の /", path: "/nope/", loose: true },
+  { name: "POST デモページ", method: "POST", path: "/", raw: "x" },
+  { name: "無い API", path: "/api/v1/nope", loose: true },
+  {
+    name: "ログイン (OIDC 無効)",
+    path: "/admin/login?origin=https://blog.example",
+  },
+  {
+    name: "ログインの戻り (OIDC 無効)",
+    path: "/admin/callback?code=x&state=y",
+  },
 ];
 
 // 書き込みの残り。読み出しのあとに投げる (承認や削除で読み出しの前提が変わるので)。--shared では投げない
@@ -644,16 +662,20 @@ async function send(base: string, r: Req) {
 let diffs = 0;
 async function compare(r: Req) {
   const [x, y] = [await send(a, r), await send(b, r)];
-  const sx = JSON.stringify({ status: x.status, headers: x.headers });
-  const sy = JSON.stringify({ status: y.status, headers: y.headers });
-  if (sx === sy && x.text === y.text) {
+  const pick = (v: typeof x) =>
+    r.loose
+      ? { status: v.status, type: v.headers["content-type"]?.split(";")[0] }
+      : { status: v.status, headers: v.headers };
+  const sx = JSON.stringify(pick(x));
+  const sy = JSON.stringify(pick(y));
+  if (sx === sy && (r.loose || x.text === y.text)) {
     console.log(`  同じ  ${r.name} (${x.status})`);
     return;
   }
   diffs++;
   console.log(`✗ 違う  ${r.name}`);
   if (sx !== sy) console.log(`    A: ${sx}\n    B: ${sy}`);
-  if (x.text !== y.text)
+  if (!r.loose && x.text !== y.text)
     console.log(
       `    A: ${x.text.slice(0, 600)}\n    B: ${y.text.slice(0, 600)}`,
     );
@@ -695,6 +717,19 @@ for (const r of reads) await compare(r);
 if (!shared) {
   console.log("書き込みの残り:");
   for (const r of writes) await compare(r);
+  // 知らせは裏で送るので、届くのを少し待つ
+  await Bun.sleep(2000);
+  for (const kind of ["webhook", "mail"] as const) {
+    const [x, y] = [received.a[kind].toSorted(), received.b[kind].toSorted()];
+    if (x.length > 0 && JSON.stringify(x) === JSON.stringify(y)) {
+      console.log(`  同じ  ${kind} (${x.length} 件)`);
+      continue;
+    }
+    diffs++;
+    console.log(
+      `✗ 違う  ${kind}\n    A: ${x.join("\n       ")}\n    B: ${y.join("\n       ")}`,
+    );
+  }
 }
 console.log(diffs === 0 ? "全部同じ" : `${diffs} 件違う`);
 process.exit(diffs === 0 ? 0 : 1);
