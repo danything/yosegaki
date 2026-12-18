@@ -115,4 +115,44 @@ public sealed class CommentsTests
         Assert.IsTrue(list.Single(c => c.Id == 1).IsMine);
         Assert.IsTrue(list.Single(c => c.Id == 4).CanEdit);
     }
+
+    [TestMethod]
+    public void 検索のLIKEは記号をそのまま探す()
+    {
+        using var db = new TempDb();
+        var comments = Seed(db);
+        Exec(comments, $"""
+            INSERT INTO comment (id, page_key, name, body_md, body_html, status, created_at, updated_at) VALUES
+              (5, '{Page}', 'n', '100%', '', 'approved', 0, 0),
+              (6, '{Page}', 'n', '1000', '', 'approved', 0, 0),
+              (7, '{Page}', 'n', 'a_b', '', 'approved', 0, 0),
+              (8, '{Page}', 'n', 'axb', '', 'approved', 0, 0),
+              (9, '{Page}', 'n', 'c\d', '', 'approved', 0, 0),
+              (10, '{Page}', 'n', 'cd', '', 'approved', 0, 0);
+            """);
+        long[] Ids(string q, string? status = null) =>
+            [.. comments.Search(q, status, new Comments.Feed(null, 100, new Viewer(null, true))).Select(c => c.Id)];
+        Assert.AreSequenceEqual(new long[] { 5 }, Ids("0%"));
+        Assert.AreSequenceEqual(new long[] { 7 }, Ids("a_"));
+        Assert.AreSequenceEqual(new long[] { 9 }, Ids("c\\"));
+        Assert.AreSequenceEqual(new long[] { 2 }, Ids("", "pending"));
+    }
+
+    [TestMethod]
+    public void 数と自分への返信()
+    {
+        using var db = new TempDb();
+        var comments = Seed(db);
+        var counts = comments.Counts(["https://blog.example/none", Page]);
+        Assert.AreSequenceEqual(new[] { "https://blog.example/none", Page }, counts.Keys.ToArray());
+        // 承認済みは 1 と 4 だけ
+        Assert.AreEqual(2, counts[Page]);
+        Assert.AreEqual(0, counts["https://blog.example/none"]);
+        // 2 (bob の返信) は承認待ちなので alice への返信に出ない。4 は alice が墓標に付けた返信
+        Assert.IsEmpty(comments.RepliesToMe(new Comments.Feed(null, 20, new Viewer(Alice, false))));
+        Assert.IsEmpty(comments.RepliesToMe(new Comments.Feed(null, 20, new Viewer(null, false))));
+        Exec(comments, "UPDATE comment SET status = 'approved' WHERE id = 2");
+        Assert.AreSequenceEqual(new long[] { 2 },
+            comments.RepliesToMe(new Comments.Feed(null, 20, new Viewer(Alice, false))).Select(c => c.Id).ToArray());
+    }
 }

@@ -113,7 +113,7 @@ public static class Http
     /// <summary>JS の Number(string) と同じ読み方 (前後の空白・空なら 0・0x/0o/0b・指数表記・Infinity)。読めなければ NaN</summary>
     internal static double JsNumber(string value)
     {
-        var s = value.Trim();
+        var s = JsTrim(value);
         if (s.Length == 0) return 0;
         if (s.Length > 2 && s[0] == '0' && (s[1] | 0x20) is 'x' or 'o' or 'b')
         {
@@ -149,7 +149,7 @@ public static class Http
     public static long IdParam(string value)
     {
         var n = JsNumber(value);
-        if (!IsInteger(n) || n <= 0 || n > long.MaxValue) throw new ApiException(404, "not_found", "見つからない");
+        if (!IsInteger(n) || n <= 0 || n >= long.MaxValue) throw new ApiException(404, "not_found", "見つからない");
         return (long)n;
     }
 
