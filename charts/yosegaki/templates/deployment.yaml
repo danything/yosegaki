@@ -21,7 +21,7 @@ spec:
       labels:
         app: {{ .Release.Name }}
     spec:
-      # イメージは bun (uid 1000) で動く。PVC の root は provisioner 次第で root 所有なので fsGroup で書けるようにする
+      # イメージは uid 1000 で動く。PVC の root は provisioner 次第で root 所有なので fsGroup で書けるようにする
       securityContext:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch

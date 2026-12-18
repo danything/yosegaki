@@ -1,6 +1,6 @@
 # yosegaki
 
-寄せ書き。**SvelteKit + Bun + SQLite** のコメントサーバ。記事のどのコメント欄からでも、サイト全体の新着・自分宛ての返信・承認待ちが見える。管理画面は無い。
+寄せ書き。**.NET (Native AOT) + SQLite** のコメントサーバ。埋め込みは Svelte。記事のどのコメント欄からでも、サイト全体の新着・自分宛ての返信・承認待ちが見える。管理画面は無い。
 
 ```html
 <div id="yosegaki"></div>
@@ -79,30 +79,32 @@ docker run -d -p 3000:3000 -v yosegaki:/usr/src/app/data \
   ghcr.io/danything/yosegaki
 ```
 
-| 環境変数                                                                            | 既定               | 意味                                                                                                                                    |
-| ----------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `ALLOWED_ORIGINS`                                                                   | (無し)             | 埋め込みを許すオリジン。カンマ区切り。空のままだと起動しない                                                                            |
-| `ALLOW_ANY_ORIGIN`                                                                  | `false`            | `true` なら `ALLOWED_ORIGINS` が空でも起動する。誰でも埋め込める状態になる                                                              |
-| `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET`                             | (無効)             | 管理者のログイン。3 つ揃うと有効で、無ければ管理機能ごと消える。redirect URI は `https://<host>/admin/callback`                         |
-| `OIDC_ADMIN_GROUPS`                                                                 | (無し)             | 管理者にするグループ。`groups` / `roles` クレームに含まれる値のカンマ区切り (Entra ならグループの Object ID)                            |
-| `OIDC_ADMINS`                                                                       | (無し)             | 管理者にする個人。email / preferred_username / sub のカンマ区切り                                                                       |
-| `OIDC_LABEL`                                                                        | `SSO`              | ログインボタンの表示 (「〜 でログイン」)                                                                                                |
-| `ADMIN_NAME` / `ADMIN_EMAIL`                                                        | `admin` / (無し)   | 管理者の表示名と、新着を受け取るメール                                                                                                  |
-| `SECRET`                                                                            | 起動ごとに乱数     | トークン署名と IP ハッシュの鍵。無いと再起動でログアウトする                                                                            |
-| `ADMIN_TOKEN_DAYS`                                                                  | `7`                | 管理者トークンの有効期間 (日)                                                                                                           |
-| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET`                                           | (無し)             | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) の鍵。両方あれば投稿に人間の確認を挟む。見た目は必要なときだけ出る |
-| `MODERATION`                                                                        | `none`             | `none`: 承認なしで公開 / `links`: リンクが `MAX_LINKS` (2) を超えたら承認待ち / `all`: 全部承認待ち                                     |
-| `BLOCK_WORDS`                                                                       | (無し)             | 含んでいたら承認待ちにする語。カンマ区切り                                                                                              |
-| `MAX_LENGTH`                                                                        | `4000`             | 本文の上限                                                                                                                              |
-| `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW`                                              | `5` / `600`        | 同じ IP から 600 秒に 5 件まで                                                                                                          |
-| `OWNER_EDIT_MINUTES`                                                                | `60`               | 本人が編集・削除できる時間。`0` で無期限                                                                                                |
-| `AVATAR`                                                                            | `gravatar`         | `none` でアバターを出さない                                                                                                             |
-| `ALLOW_IMAGES`                                                                      | `false`            | Markdown の画像を許す                                                                                                                   |
-| `CLIENT_IP_HEADER`                                                                  | (無し)             | 接続元 IP を取るヘッダ。Cloudflare なら `CF-Connecting-IP`                                                                              |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` / `SMTP_SECURE` | (無し)             | 通知メール。`SMTP_HOST` が無ければ送らない                                                                                              |
-| `WEBHOOK_URL`                                                                       | (無し)             | 新着と承認を JSON で POST する先                                                                                                        |
-| `SITE_NAME`                                                                         | `yosegaki`         | メールの件名                                                                                                                            |
-| `DB_PATH`                                                                           | `data/yosegaki.db` | SQLite の置き場                                                                                                                         |
+| 環境変数                                                                            | 既定               | 意味                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ALLOWED_ORIGINS`                                                                   | (無し)             | 埋め込みを許すオリジン。カンマ区切り。空のままだと起動しない                                                                                                                                       |
+| `ALLOW_ANY_ORIGIN`                                                                  | `false`            | `true` なら `ALLOWED_ORIGINS` が空でも起動する。誰でも埋め込める状態になる                                                                                                                         |
+| `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET`                             | (無効)             | 管理者のログイン。3 つ揃うと有効で、無ければ管理機能ごと消える。redirect URI は `https://<host>/admin/callback`                                                                                    |
+| `OIDC_ADMIN_GROUPS`                                                                 | (無し)             | 管理者にするグループ。`groups` / `roles` クレームに含まれる値のカンマ区切り (Entra ならグループの Object ID)                                                                                       |
+| `OIDC_ADMINS`                                                                       | (無し)             | 管理者にする個人。email / preferred_username / sub のカンマ区切り                                                                                                                                  |
+| `OIDC_LABEL`                                                                        | `SSO`              | ログインボタンの表示 (「〜 でログイン」)                                                                                                                                                           |
+| `ADMIN_NAME` / `ADMIN_EMAIL`                                                        | `admin` / (無し)   | 管理者の表示名と、新着を受け取るメール                                                                                                                                                             |
+| `SECRET`                                                                            | 起動ごとに乱数     | トークン署名と IP ハッシュの鍵。無いと再起動でログアウトする                                                                                                                                       |
+| `ADMIN_TOKEN_DAYS`                                                                  | `7`                | 管理者トークンの有効期間 (日)                                                                                                                                                                      |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET`                                           | (無し)             | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) の鍵。両方あれば投稿に人間の確認を挟む。見た目は必要なときだけ出る                                                            |
+| `MODERATION`                                                                        | `none`             | `none`: 承認なしで公開 / `links`: リンクが `MAX_LINKS` (2) を超えたら承認待ち / `all`: 全部承認待ち                                                                                                |
+| `BLOCK_WORDS`                                                                       | (無し)             | 含んでいたら承認待ちにする語。カンマ区切り                                                                                                                                                         |
+| `MAX_LENGTH`                                                                        | `4000`             | 本文の上限                                                                                                                                                                                         |
+| `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW`                                              | `5` / `600`        | 同じ IP から 600 秒に 5 件まで                                                                                                                                                                     |
+| `OWNER_EDIT_MINUTES`                                                                | `60`               | 本人が編集・削除できる時間。`0` で無期限                                                                                                                                                           |
+| `AVATAR`                                                                            | `gravatar`         | `none` でアバターを出さない                                                                                                                                                                        |
+| `ALLOW_IMAGES`                                                                      | `false`            | Markdown の画像を許す                                                                                                                                                                              |
+| `CLIENT_IP_HEADER`                                                                  | (無し)             | 接続元 IP を取るヘッダ。Cloudflare なら `CF-Connecting-IP`                                                                                                                                         |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` / `SMTP_SECURE` | (無し)             | 通知メール。`SMTP_HOST` が無ければ送らない                                                                                                                                                         |
+| `WEBHOOK_URL`                                                                       | (無し)             | 新着と承認を JSON で POST する先                                                                                                                                                                   |
+| `SITE_NAME`                                                                         | `yosegaki`         | メールの件名                                                                                                                                                                                       |
+| `DB_PATH`                                                                           | `data/yosegaki.db` | SQLite の置き場                                                                                                                                                                                    |
+| `PORT` / `HOST`                                                                     | `3000` / `0.0.0.0` | 待ち受け                                                                                                                                                                                           |
+| `PROTOCOL_HEADER` / `HOST_HEADER`                                                   | (無し)             | 前段のプロキシが付ける元の scheme と host のヘッダ (例: `x-forwarded-proto` / `x-forwarded-host`)。自分のオリジンとして信じるので、前段のプロキシで必ず上書きさせる。チャートはこの 2 つを指定済み |
 
 ### スパム
 
@@ -218,20 +220,30 @@ httpRoute:
 ## 開発
 
 ```sh
+# サーバ (.NET 11 の SDK)
+dotnet run --project dotnet/tests/Yosegaki.Tests   # 単体テスト
+dotnet format dotnet/Yosegaki.slnx                 # 整形と analyzer
+docker build -t yosegaki .                         # 本番と同じイメージ (Native AOT)
+
+# 埋め込み (Bun)
 bun i
-bun run dev          # 埋め込みを一度ビルドしてから SvelteKit の dev サーバ
-bun run dev:widget   # 別ターミナルで埋め込みを監視ビルド
+bun run dev:widget   # 埋め込みを監視ビルド
 bun run lint         # oxlint + bun fmt --check (整形は bun run format)
 bun run check        # 型 (tsc)
 bun test
 ```
 
-http://localhost:5173 がデモページで、そのサーバ自身に埋め込みを貼ってある。[genkan](https://github.com/DAnything/genkan) があれば `docker compose up` で https://yosegaki.localhost 。
+[genkan](https://github.com/DAnything/genkan) があれば `docker compose up` で https://yosegaki.localhost に本番と同じイメージが立ち、トップのデモページにそのサーバ自身の埋め込みが貼ってある。
+
+`dotnet/compare/` は Bun 版の最後のイメージと並べて同じリクエストを投げ、応答・webhook・メールを突き合わせる (CI の `dotnet` が回す)。`bun run dev` と `src/lib/server/`・`src/routes/` は、その比べる元にした SvelteKit 版のサーバ。
 
 ```
-src/lib/server/   env / db (bun:sqlite) / comments (取得・投稿・削除) / markdown (marked + sanitize-html) / spam / auth / notify
-src/routes/api/   エンドポイント。1 ファイル 1 パス
-src/widget/       埋め込み (Svelte 5)。main.ts が embed.js (入口)、app.ts が本体、store.svelte.ts が状態、widget.css が同梱スタイル
-widget-dist/      vite.widget.config.ts で作る生成物 (git には入れない)。routes/embed.js と routes/embed/[file] が配る
-charts/yosegaki/  Helm チャート。CI が OCI で ghcr に push する
+dotnet/src/Yosegaki/   サーバ。App (道と CORS) / Api・ApiWrite (エンドポイント) / Comments (SQLite) / Markdown・Sanitizer / Oidc / Notifier / Pages
+dotnet/tests/          単体テスト (MSTest)。Markdown は markdown-golden.json (SvelteKit 版の出力) と突き合わせる
+dotnet/compare/        Bun 版との突き合わせ
+src/widget/            埋め込み (Svelte 5)。main.ts が embed.js (入口)、app.ts が本体、store.svelte.ts が状態、widget.css が同梱スタイル
+widget-dist/           vite.widget.config.ts で作る生成物 (git には入れない)。サーバが起動時に読んで配る
+charts/yosegaki/       Helm チャート。CI が OCI で ghcr に push する
 ```
+
+イメージの `licenses/` に、同梱した .NET の実行環境・NuGet と npm のパッケージのライセンスがある。

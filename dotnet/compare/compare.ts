@@ -1,4 +1,4 @@
-// 今のサーバ (A) と .NET 版 (B) に同じリクエストを投げ、応答を突き合わせる。
+// Bun 版 (SvelteKit、A) と .NET 版 (B) に同じリクエストを投げ、応答を突き合わせる。
 //
 //   bun dotnet/compare/compare.ts <A の URL> <B の URL> [--shared]
 //
@@ -353,6 +353,12 @@ const reads: Req[] = [
   { name: "405 OPTIONS embed.js", method: "OPTIONS", path: "/embed.js" },
   { name: "末尾の / health", path: "/api/v1/health/" },
   { name: "末尾の / embed.js?x=1", path: "/embed.js/?x=1" },
+  {
+    name: "末尾の / POST health",
+    method: "POST",
+    path: "/api/v1/health/",
+    raw: "{}",
+  },
   { name: "デモページ", path: "/", loose: true },
   { name: "favicon", path: "/favicon.svg", loose: true },
   { name: "無いページ", path: "/nope", loose: true },

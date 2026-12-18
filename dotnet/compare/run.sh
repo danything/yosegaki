@@ -1,8 +1,8 @@
 #!/bin/sh
-# 今のサーバ (A) と .NET 版 (B) のイメージを並べて起動し、compare.ts で応答を突き合わせる。
+# Bun 版 (A) と .NET 版 (B) のイメージを並べて起動し、compare.ts で応答を突き合わせる。
 # 3 つとも専用の網 (10.231.77.0/24) に置き、compare.ts も Bun のコンテナで動かす (手元に Bun は要らない)。
 #
-#   A_IMAGE=ghcr.io/danything/yosegaki:latest B_IMAGE=yosegaki-dotnet dotnet/compare/run.sh [--shared]
+#   A_IMAGE=<Bun 版の最後のイメージ (check.yml)> B_IMAGE=yosegaki dotnet/compare/run.sh [--shared]
 #
 # DOCKER で docker 互換の CLI を変えられる (手元は DOCKER=wslc)。
 # COMPARE_DIR はこのディレクトリをコンテナに見せるときのパス (Windows の wslc では D:/... の形)

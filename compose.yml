@@ -1,12 +1,10 @@
-# ローカル開発。genkan (https://github.com/DAnything/genkan) 経由で
+# ローカルで本番と同じイメージを動かす。genkan (https://github.com/DAnything/genkan) 経由で
 # https://yosegaki.localhost で開く。秘密は compose.override.yml に書く。
 services:
   yosegaki:
-    build:
-      target: base
+    build: .
     volumes:
-      - .:/usr/src/app
-    command: sh -c "bun i && bun run dev"
+      - data:/usr/src/app/data
     networks:
       - genkan
       - default
@@ -14,9 +12,13 @@ services:
       - PROTOCOL_HEADER=x-forwarded-proto
       - HOST_HEADER=x-forwarded-host
       - ADMIN_NAME=admin
+      - ALLOWED_ORIGINS=https://yosegaki.localhost
     labels:
       caddy: yosegaki.localhost
-      caddy.reverse_proxy: "{{upstreams 5173}}"
+      caddy.reverse_proxy: "{{upstreams 3000}}"
+
+volumes:
+  data:
 
 networks:
   genkan:

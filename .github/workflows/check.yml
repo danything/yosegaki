@@ -37,10 +37,10 @@ jobs:
       # ビルド (警告もエラー)
       - run: dotnet build dotnet/Yosegaki.slnx --no-restore
       - run: dotnet run --project dotnet/tests/Yosegaki.Tests --no-build
-      # Native AOT の publish (トリムと AOT の警告もエラー) と、今のサーバとの突き合わせ
-      - run: docker build -t yosegaki-a .
-      - run: docker build -f dotnet/Dockerfile -t yosegaki-b .
+      # Native AOT の publish (トリムと AOT の警告もエラー) と、Bun 版 (SvelteKit) の最後のイメージとの突き合わせ
+      - run: docker build -t yosegaki-b .
       - run: sh dotnet/compare/run.sh
         env:
-          A_IMAGE: yosegaki-a
+          # #130 (c25e222) で出た、Bun で動く最後のイメージ
+          A_IMAGE: ghcr.io/danything/yosegaki:c25e2228a562aa951cc90ca11e332555a469efa3
           B_IMAGE: yosegaki-b
