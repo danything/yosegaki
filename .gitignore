@@ -11,3 +11,7 @@
 
 # build:widget の生成物。Dockerfile と dev スクリプトが作る
 /widget-dist/
+
+# .NET 版のスパイク
+/dotnet/**/bin/
+/dotnet/**/obj/
