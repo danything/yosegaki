@@ -4,14 +4,17 @@ using System.Text.Json.Serialization;
 
 namespace Yosegaki;
 
-public sealed record Health(bool Ok, string Version);
-public sealed record ErrorBody(string Error, string Message);
-
 // 応答の JSON は今のサーバと同じ snake_case。反射を使わないようにソース生成で書く
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(Health))]
 [JsonSerializable(typeof(ErrorBody))]
+[JsonSerializable(typeof(KitError))]
 [JsonSerializable(typeof(CommentList))]
+[JsonSerializable(typeof(CommentEnvelope))]
+[JsonSerializable(typeof(FeedBody))]
+[JsonSerializable(typeof(ConfigBody))]
+[JsonSerializable(typeof(AdminMe))]
+[JsonSerializable(typeof(Dictionary<string, long>))]
 public sealed partial class YosegakiJson : JsonSerializerContext;
 
 /// <summary>アプリを組む。Program.cs とテストが同じものを使う (テストは設定を直に渡す)</summary>
@@ -19,6 +22,16 @@ public static class App
 {
     const string AllowHeaders = "Content-Type, Authorization, X-Visitor";
     const string AllowMethods = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
+
+    /// <summary>
+    /// JSON の書き方。ソース生成の名前の決まりより渡した options のほうが効くので、snake_case はここでも指定する。
+    /// JSON.stringify と同じく日本語と &lt; &gt; &amp; はそのまま書く (application/json として返すだけなので逃がさない)
+    /// </summary>
+    internal static readonly YosegakiJson Json = new(new JsonSerializerOptions
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    });
 
     public static WebApplication Build(Settings settings, Action<WebApplicationBuilder>? configure = null)
     {
@@ -39,8 +52,19 @@ public static class App
         var app = builder.Build();
         // 設定ミスや壊れた DB は最初のリクエストではなく起動時に落とす
         settings.AssertOriginPolicy(app.Environment.IsDevelopment());
-        var comments = app.Services.GetRequiredService<Comments>();
         var auth = app.Services.GetRequiredService<Auth>();
+        _ = app.Services.GetRequiredService<Comments>();
+
+        // SvelteKit の trailingSlash: 'never' と同じく、末尾の / は相対の 308 で外させる
+        app.Use((http, next) =>
+        {
+            var path = http.Request.Path.Value ?? "/";
+            if (path.Length <= 1 || !path.EndsWith('/')) return next(http);
+            var trimmed = path.TrimEnd('/');
+            http.Response.StatusCode = StatusCodes.Status308PermanentRedirect;
+            http.Response.Headers.Location = $"../{trimmed[(trimmed.LastIndexOf('/') + 1)..]}{http.Request.QueryString}";
+            return Task.CompletedTask;
+        });
 
         app.Use(async (http, next) =>
         {
@@ -66,7 +90,8 @@ public static class App
                 http.Response.StatusCode = 204;
                 return;
             }
-            // Origin を送るのはブラウザだけ。許可していないサイトからの書き込みは形を問わず通さない
+            // Origin を送るのはブラウザだけ。許可していないサイトからの書き込みは、プリフライトの要らない形
+            // (text/plain の POST など) でも通さない。Origin の無いリクエスト (curl やサーバ間) は素通しする
             if (api && origin is not null && !allowed && !HttpMethods.IsGet(req.Method) && !HttpMethods.IsHead(req.Method))
             {
                 await WriteError(http, new ApiException(403, "forbidden", "このオリジンからは書き込めない"));
@@ -74,10 +99,9 @@ public static class App
             }
 
             string? bearer = req.Headers.Authorization is [{ } a] && a.StartsWith("Bearer ", StringComparison.Ordinal) ? a[7..] : null;
-            var visitor = req.Headers["X-Visitor"] is [{ } v] ? v : null;
-            http.Items[typeof(Viewer)] = new Viewer(
-                Auth.VisitorHash(visitor),
-                auth.VerifyAdminToken(bearer, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+            string? visitor = req.Headers["X-Visitor"] is [{ } v] ? v : null;
+            http.Items[typeof(Viewer)] = new Viewer(Auth.VisitorHash(visitor), auth.VerifyAdminToken(bearer, Comments.Now()));
+            http.Items[ClientIpKey] = ClientIp(http, settings);
 
             if (api && allowed)
                 http.Response.OnStarting(() =>
@@ -102,38 +126,54 @@ public static class App
             }
         });
 
-        var v1 = app.MapGroup("/api/v1");
-        v1.MapGet("/health", () => new Health(true, settings.Version));
-        // ページのコメント一覧。返信も同じ配列に平らに入る (parent_id / root_id で組む)
-        v1.MapGet("/comments", (HttpContext http) =>
-        {
-            var q = http.Request.Query;
-            var page = Http.PageKey(q["page"], SelfOrigin(http, settings), settings.OriginAllowed);
-            var parsed = ((string?)q["sort"] ?? "newest") switch
-            {
-                "newest" => Sort.Newest,
-                "oldest" => Sort.Oldest,
-                "popular" => Sort.Popular,
-                _ => throw new ApiException(400, "bad_request", "sort が不正"),
-            };
-            var limit = Http.IntParam(q["limit"], 50, 1, 200);
-            var offset = Http.IntParam(q["offset"], 0, 0, 1_000_000);
-            return comments.ListPage(page, parsed, limit, offset, (Viewer)http.Items[typeof(Viewer)]!);
-        });
+        Api.Map(app, settings);
 
         // ウィジェット。SvelteKit 版はビルド時に抱え込んでいたが、ここでは起動時にディレクトリから読む
         var (entry, css, files) = Asset.Load(settings.WidgetDir);
-        string[] getHead = ["GET", "HEAD"];
-        if (entry is not null) app.MapMethods("/embed.js", getHead, (HttpRequest r) => entry.Serve(r));
-        if (css is not null) app.MapMethods("/widget.css", getHead, (HttpRequest r) => css.Serve(r));
-        app.MapMethods("/embed/{file}", getHead, (string file, HttpRequest r) =>
-            files.TryGetValue(file, out var a) ? a.Serve(r) : Results.NotFound());
+        if (entry is not null) app.MapMethods("/embed.js", Api.GetHead, (HttpRequest r) => entry.Serve(r));
+        if (css is not null) app.MapMethods("/widget.css", Api.GetHead, (HttpRequest r) => css.Serve(r));
+        app.MapMethods("/embed/{file}", Api.GetHead, (string file, HttpRequest r) =>
+            files.TryGetValue(file, out var a) ? a.Serve(r) : (IResult)TypedResults.Json(new KitError(404, "not found"), Json.KitError, statusCode: 404));
 
+        MapMethodNotAllowed(app);
         return app;
     }
 
+    // SvelteKit の ENDPOINT_METHODS の並び
+    static readonly string[] KitMethods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"];
+
+    /// <summary>
+    /// 道はあるがメソッドが無いとき、SvelteKit と同じく 405 と「X method not allowed」と Allow を返す。
+    /// 組み終えた道を数えて、道ごとに残りのメソッドを受ける終点を足す
+    /// </summary>
+    static void MapMethodNotAllowed(WebApplication app)
+    {
+        var routes = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(d => d.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Select(e => (Pattern: e.RoutePattern.RawText ?? "", Methods: e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []))
+            .GroupBy(e => e.Pattern, e => e.Methods)
+            .Select(g => (Pattern: g.Key, Methods: g.SelectMany(m => m).ToHashSet()))
+            .ToList();
+        foreach (var (pattern, methods) in routes)
+        {
+            var allow = string.Join(", ", KitMethods.Where(methods.Contains));
+            var others = KitMethods.Append("QUERY").Where(m => !methods.Contains(m)).ToArray();
+            app.MapMethods(pattern, others, (HttpContext http) =>
+            {
+                http.Response.Headers.Allow = allow;
+                return Results.Text($"{http.Request.Method} method not allowed", "application/octet-stream", statusCode: 405);
+            });
+        }
+    }
+
+    const string ClientIpKey = "yosegaki.ip";
+
+    internal static Viewer ViewerOf(HttpContext http) => (Viewer)http.Items[typeof(Viewer)]!;
+    internal static string ClientIpOf(HttpContext http) => (string)http.Items[ClientIpKey]!;
+
     /// <summary>このサーバ自身のオリジン。前段のプロキシの後ろでは PROTOCOL_HEADER / HOST_HEADER を見る (adapter-bun と同じ)</summary>
-    static string SelfOrigin(HttpContext http, Settings settings)
+    internal static string SelfOrigin(HttpContext http, Settings settings)
     {
         var req = http.Request;
         var proto = settings.ProtocolHeader is { } ph && req.Headers[ph] is [{ Length: > 0 } p] ? p.Split(',')[0].Trim() : req.Scheme;
@@ -141,16 +181,13 @@ public static class App
         return $"{proto}://{host}";
     }
 
-    /// <summary>
-    /// JSON の書き方。ソース生成の名前の決まりは渡した options のほうが効くので、snake_case はここでも指定する。
-    /// JSON.stringify と同じく日本語と &lt; &gt; &amp; はそのまま書く (application/json として返すだけなので逃がさない)
-    /// </summary>
-    internal static readonly YosegakiJson Json = new(new JsonSerializerOptions
+    static string ClientIp(HttpContext http, Settings settings)
     {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    });
+        if (settings.ClientIpHeader != "" && http.Request.Headers[settings.ClientIpHeader] is [{ Length: > 0 } v])
+            return v.Split(',')[0].Trim();
+        return http.Connection.RemoteIpAddress?.ToString() ?? "";
+    }
 
-    static Task WriteError(HttpContext http, ApiException e) =>
+    internal static Task WriteError(HttpContext http, ApiException e) =>
         TypedResults.Json(new ErrorBody(e.Code, e.Message), Json.ErrorBody, statusCode: e.Status).ExecuteAsync(http);
 }

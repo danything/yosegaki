@@ -17,11 +17,23 @@ public static class Http
     {
         if (value is null)
             return required ? throw BadRequest($"{name} は必須") : "";
-        var trimmed = value.Trim();
+        var trimmed = JsTrim(value);
         if (required && trimmed.Length == 0) throw BadRequest($"{name} は必須");
         // JS の length と同じく UTF-16 の単位で数える
         if (trimmed.Length > max) throw BadRequest($"{name} は {max} 文字まで");
         return trimmed;
+    }
+
+    /// <summary>JS の String#trim。.NET の Trim と違い U+FEFF を落とし、U+0085 などは残す</summary>
+    internal static string JsTrim(string s)
+    {
+        static bool Space(char c) => c is '\t' or '\n' or '\v' or '\f' or '\r' or ' ' or '\u00a0' or '\u1680'
+            or (>= '\u2000' and <= '\u200a') or '\u2028' or '\u2029' or '\u202f' or '\u205f' or '\u3000' or '\ufeff';
+        var start = 0;
+        var end = s.Length;
+        while (start < end && Space(s[start])) start++;
+        while (end > start && Space(s[end - 1])) end--;
+        return s[start..end];
     }
 
     /// <summary>
@@ -98,12 +110,49 @@ public static class Http
         return sb.Length == 0 ? "/" : sb.ToString();
     }
 
-    public static int IntParam(string? value, int fallback, int min, int max)
+    /// <summary>JS の Number(string) と同じ読み方 (前後の空白・空なら 0・0x/0o/0b・指数表記・Infinity)。読めなければ NaN</summary>
+    internal static double JsNumber(string value)
+    {
+        var s = value.Trim();
+        if (s.Length == 0) return 0;
+        if (s.Length > 2 && s[0] == '0' && (s[1] | 0x20) is 'x' or 'o' or 'b')
+        {
+            var radix = (s[1] | 0x20) switch { 'x' => 16, 'o' => 8, _ => 2 };
+            double v = 0;
+            foreach (var ch in s[2..])
+            {
+                var d = char.IsAsciiDigit(ch) ? ch - '0' : char.IsAsciiLetter(ch) ? (ch | 0x20) - 'a' + 10 : 99;
+                if (d >= radix) return double.NaN;
+                v = v * radix + d;
+            }
+            return v;
+        }
+        if (s is "Infinity" or "+Infinity") return double.PositiveInfinity;
+        if (s is "-Infinity") return double.NegativeInfinity;
+        // .NET は "NaN" や "∞" も読むので、数字・符号・点・指数だけに絞ってから読む
+        foreach (var ch in s)
+            if (!(char.IsAsciiDigit(ch) || ch is '+' or '-' or '.' or 'e' or 'E')) return double.NaN;
+        return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n : double.NaN;
+    }
+
+    /// <summary>JS の Number.isInteger</summary>
+    internal static bool IsInteger(double n) => double.IsFinite(n) && n == Math.Floor(n);
+
+    public static long IntParam(string? value, long fallback, long min, long max)
     {
         if (string.IsNullOrEmpty(value)) return fallback;
-        // JS の Number() に合わせて、前後の空白と指数表記は受ける
-        if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || n != Math.Floor(n) || double.IsInfinity(n))
-            throw BadRequest("数値で指定する");
-        return (int)Math.Min(max, Math.Max(min, n));
+        var n = JsNumber(value);
+        if (!IsInteger(n)) throw BadRequest("数値で指定する");
+        return (long)Math.Min(max, Math.Max(min, n));
     }
+
+    public static long IdParam(string value)
+    {
+        var n = JsNumber(value);
+        if (!IsInteger(n) || n <= 0 || n > long.MaxValue) throw new ApiException(404, "not_found", "見つからない");
+        return (long)n;
+    }
+
+    /// <summary>Number.MAX_SAFE_INTEGER</summary>
+    public const long MaxSafeInteger = 9007199254740991;
 }

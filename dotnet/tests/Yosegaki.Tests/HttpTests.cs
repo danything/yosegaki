@@ -49,6 +49,38 @@ public sealed class HttpTests
     }
 
     [TestMethod]
+    [DataRow("0x10", 16d)]
+    [DataRow(" 12 ", 12d)]
+    [DataRow("1e2", 100d)]
+    [DataRow("", 0d)]
+    [DataRow("0b101", 5d)]
+    public void 数はJSのNumberと同じに読む(string raw, double expected) =>
+        Assert.AreEqual(expected, Http.JsNumber(raw));
+
+    [TestMethod]
+    [DataRow("NaN")]
+    [DataRow("1,000")]
+    [DataRow("0x1g")]
+    [DataRow("∞")]
+    public void JSのNumberが読めないものはNaN(string raw) => Assert.IsTrue(double.IsNaN(Http.JsNumber(raw)));
+
+    [TestMethod]
+    public void idは正の整数だけ()
+    {
+        Assert.AreEqual(5L, Http.IdParam("5"));
+        Assert.AreEqual(404, Assert.ThrowsExactly<ApiException>(() => Http.IdParam("0")).Status);
+        Assert.AreEqual(404, Assert.ThrowsExactly<ApiException>(() => Http.IdParam("abc")).Status);
+        Assert.AreEqual(404, Assert.ThrowsExactly<ApiException>(() => Http.IdParam("1.5")).Status);
+    }
+
+    [TestMethod]
+    public void trimはJSと同じ空白を落とす()
+    {
+        Assert.AreEqual("a", Http.JsTrim("﻿　 a \n"));
+        Assert.AreEqual("\u0085a", Http.JsTrim("\u0085a"));
+    }
+
+    [TestMethod]
     [DataRow("gzip, deflate, br", "br")]
     [DataRow("gzip;q=1, br;q=0", "gzip")]
     [DataRow("identity", null)]
