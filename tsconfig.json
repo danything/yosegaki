@@ -1,11 +1,4 @@
 {
-  // .svelte は bun check --runExternalCode のときだけ読める (無いと TS18068 で落ちる)
-  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
-  "compilerOptions": {
-    "module": "esnext",
-    "target": "es2022",
-    "skipLibCheck": true,
-    "types": ["bun", "vite/client"]
-  },
-  "include": ["src", "vite.widget.config.ts"]
+  "compilerOptions": { "lib": ["esnext", "dom"], "types": ["bun"] },
+  "include": ["src"]
 }

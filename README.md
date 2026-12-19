@@ -1,6 +1,6 @@
 # yosegaki
 
-寄せ書き。**.NET (Native AOT) + SQLite** のコメントサーバ。埋め込みは Svelte。記事のどのコメント欄からでも、サイト全体の新着・自分宛ての返信・承認待ちが見える。管理画面は無い。
+寄せ書き。**.NET (Native AOT) + SQLite** のコメントサーバ。埋め込みは素の TypeScript。記事のどのコメント欄からでも、サイト全体の新着・自分宛ての返信・承認待ちが見える。管理画面は無い。
 
 ```html
 <div id="yosegaki"></div>
@@ -46,7 +46,7 @@ instance.destroy(); // 次の遷移の前に
 
 ### 読み込みとキャッシュ
 
-`embed.js` は 2KB ほどの入口で、Svelte も描画も持たない。本体 (`/embed/app-<hash>.js` など) は `init()` のあと、既定ではコメント欄が画面に近づいたときに `import()` で読む。描画先が `display: none` の間は近づいたことにならないので、隠れたタブの中などに置くなら `data-lazy="false"` にする。通知パネルはさらに別のチャンクで開くときに、Cloudflare の Turnstile は投稿欄に触れたときに初めて取りに行く。
+`embed.js` は 2KB ほどの入口で、描画は持たない。本体 (`/embed/app-<hash>.js` など) は `init()` のあと、既定ではコメント欄が画面に近づいたときに `import()` で読む。描画先が `display: none` の間は近づいたことにならないので、隠れたタブの中などに置くなら `data-lazy="false"` にする。通知パネルはさらに別のチャンクで開くときに、Cloudflare の Turnstile は投稿欄に触れたときに初めて取りに行く。
 
 本体は `embed.js` と同じ場所の `embed/` から読む。`embed.js` を自分でコピーして配るなら `embed/` も一緒に置く。
 
@@ -227,9 +227,9 @@ docker build -t yosegaki .                         # 本番と同じイメージ
 
 # 埋め込み (Bun)
 bun i
-bun run dev:widget   # 埋め込みを監視ビルド
+bun run build:widget # 埋め込みを widget-dist/ に組む (src/widget/build.ts、bun build)
 bun run lint         # bun lint (Bun の既定の規則) + bun fmt --check (整形は bun run format)
-bun run check        # 型 (bun check。.svelte は @sveltejs/ts-content-mapper で。Node が要る)
+bun run check        # 型 (bun check)
 ```
 
 [genkan](https://github.com/DAnything/genkan) があれば `docker compose up` で https://yosegaki.localhost に本番と同じイメージが立ち、トップのデモページにそのサーバ自身の埋め込みが貼ってある。
@@ -240,9 +240,10 @@ bun run check        # 型 (bun check。.svelte は @sveltejs/ts-content-mapper 
 dotnet/src/Yosegaki/   サーバ。App (道と CORS) / Api・ApiWrite (エンドポイント) / Comments (SQLite) / Markdown・Sanitizer / Oidc / Notifier / Pages
 dotnet/tests/          単体テスト (MSTest)。Markdown は markdown-golden.json (SvelteKit 版の出力) と突き合わせる
 dotnet/compare/        Bun 版との突き合わせ
-src/widget/            埋め込み (Svelte 5)。main.ts が embed.js (入口)、app.ts が本体、store.svelte.ts が状態、widget.css が同梱スタイル
-widget-dist/           vite.widget.config.ts で作る生成物 (git には入れない)。サーバが起動時に読んで配る
+e2e/                   埋め込みの e2e (Playwright)。run.sh がイメージを立てて回す (A_IMAGE で前の版と DOM・画面を比べる)
+src/widget/            埋め込み。main.ts が embed.js (入口)、app.ts が本体、store.ts が状態、widget.css が同梱スタイル
+widget-dist/           build:widget の生成物 (git には入れない)。サーバが起動時に読んで配る
 charts/yosegaki/       Helm チャート。CI が OCI で ghcr に push する
 ```
 
-イメージの `licenses/` に、同梱した .NET の実行環境・NuGet と npm のパッケージのライセンスがある。
+イメージの `licenses/` に、同梱した .NET の実行環境と NuGet のパッケージのライセンスがある。

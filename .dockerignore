@@ -1,14 +1,3 @@
-/node_modules
-/data/
-/widget-dist/
+# dotnet/ を写すときに手元のビルド結果を入れない
 /dotnet/**/bin/
 /dotnet/**/obj/
-.env*
-*.pem
-# イメージに入らないもの (ここが変わってもキャッシュを捨てない)
-/charts
-/.github
-/.claude
-/README.md
-/renovate.json
-/compose*.yml

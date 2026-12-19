@@ -38,6 +38,8 @@ interface Req {
   body?: unknown;
   /** 生の本文 (JSON でないものを送るとき) */
   raw?: string;
+  /** 埋め込みの生成物。中身と ETag は版ごとに変わるので、状態とほかのヘッダだけ比べる */
+  asset?: boolean;
   /** 本文は比べない (状態と content-type だけ)。作りが違って同じにならないページ */
   loose?: boolean;
   /** 書き込み。--shared では A にだけ投げる */
@@ -323,25 +325,28 @@ const reads: Req[] = [
     headers: { origin: "https://evil.example", "content-type": "text/plain" },
     raw: "{}",
   },
-  { name: "embed.js", path: "/embed.js" },
+  { name: "embed.js", path: "/embed.js", asset: true },
   {
     name: "embed.js br",
     path: "/embed.js",
+    asset: true,
     headers: { "accept-encoding": "br" },
   },
   {
     name: "embed.js gzip",
     path: "/embed.js",
+    asset: true,
     headers: { "accept-encoding": "gzip;q=1, br;q=0" },
   },
   {
     name: "embed/app.js",
     path: "/embed/app.js",
+    asset: true,
     headers: { "accept-encoding": "gzip, br" },
   },
   { name: "embed/ 無いファイル", path: "/embed/none.js" },
-  { name: "widget.css", path: "/widget.css" },
-  { name: "HEAD embed.js", method: "HEAD", path: "/embed.js" },
+  { name: "widget.css", path: "/widget.css", asset: true },
+  { name: "HEAD embed.js", method: "HEAD", path: "/embed.js", asset: true },
   { name: "HEAD health", method: "HEAD", path: "/api/v1/health" },
   { name: "405 DELETE health", method: "DELETE", path: "/api/v1/health" },
   {
@@ -671,10 +676,13 @@ async function compare(r: Req) {
   const pick = (v: typeof x) =>
     r.loose
       ? { status: v.status, type: v.headers["content-type"]?.split(";")[0] }
-      : { status: v.status, headers: v.headers };
+      : {
+          status: v.status,
+          headers: r.asset ? { ...v.headers, etag: "*" } : v.headers,
+        };
   const sx = JSON.stringify(pick(x));
   const sy = JSON.stringify(pick(y));
-  if (sx === sy && (r.loose || x.text === y.text)) {
+  if (sx === sy && (r.loose || r.asset || x.text === y.text)) {
     console.log(`  同じ  ${r.name} (${x.status})`);
     return;
   }
