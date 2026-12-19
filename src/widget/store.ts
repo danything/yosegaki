@@ -76,6 +76,7 @@ export class Store {
   private s: State;
   private listeners = new Set<() => void>();
   private queued = false;
+  private loads = 0;
 
   constructor(opts: StoreOptions) {
     this.api = new Api(opts.server, visitorId());
@@ -148,10 +149,15 @@ export class Store {
   }
 
   async init(): Promise<void> {
-    let cached = configCache.get(this.api.server);
+    const server = this.api.server;
+    let cached = configCache.get(server);
     if (!cached) {
-      cached = this.api.get<Config>("/config");
-      configCache.set(this.api.server, cached);
+      // 失敗したら覚えておかず、次の init で取り直す
+      cached = this.api.get<Config>("/config").catch((e) => {
+        configCache.delete(server);
+        throw e;
+      });
+      configCache.set(server, cached);
     }
     const tasks: Promise<unknown>[] = [
       cached.then((c) => {
@@ -175,6 +181,8 @@ export class Store {
   }
 
   async load(reset: boolean): Promise<void> {
+    // 並び替えと「もっと見る」が重なったら、後から頼んだものだけ使う
+    const n = ++this.loads;
     this.loading = true;
     this.error = "";
     try {
@@ -190,13 +198,14 @@ export class Store {
         total: number;
         count: number;
       }>(`/comments?${q}`);
+      if (n !== this.loads) return;
       this.comments = reset ? r.comments : [...this.comments, ...r.comments];
       this.total = r.total;
       this.count = r.count;
     } catch (e) {
-      this.error = this.message(e);
+      if (n === this.loads) this.error = this.message(e);
     } finally {
-      this.loading = false;
+      if (n === this.loads) this.loading = false;
     }
   }
 

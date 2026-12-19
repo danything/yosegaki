@@ -44,6 +44,8 @@ const deps = app
     (i) => i.kind === "import-statement",
   )
   .map((i) => `embed/${basename(i.path)}`);
+// 通知パネルと部品を共有しているので必ずある。無ければ metafile の形が変わった
+if (!deps.length) throw new Error("本体が import するチャンクが見つからない");
 
 await build({
   entrypoints: ["src/widget/main.ts"],
