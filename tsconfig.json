@@ -1,5 +1,5 @@
 {
-  // .svelte を TS に変換して tsc に見せる (scripts/typecheck.ts)
+  // .svelte を TS に変換して bun check に見せる (--runExternalCode が要る。無いと TS18068 で落ちる)
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "compilerOptions": {
     "target": "es2022",
@@ -14,5 +14,5 @@
     "strict": true,
     "types": ["bun", "vite/client"]
   },
-  "include": ["src", "scripts", "vite.widget.config.ts"]
+  "include": ["src", "vite.widget.config.ts"]
 }

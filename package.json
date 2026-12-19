@@ -6,18 +6,16 @@
   "scripts": {
     "dev:widget": "vite build -c vite.widget.config.ts --watch",
     "build:widget": "vite build -c vite.widget.config.ts",
-    "check": "bun scripts/typecheck.ts",
-    "lint": "oxlint && bun fmt --check",
-    "format": "oxlint --fix && bun fmt"
+    "check": "bun check --runExternalCode",
+    "lint": "bun lint && bun fmt --check",
+    "format": "bun lint --fix && bun fmt"
   },
   "devDependencies": {
     "@sveltejs/ts-content-mapper": "^0.2.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@typescript/native": "npm:typescript@7.1.2",
-    "oxlint": "^1.98.0",
     "svelte": "^5.61.1",
-    "typescript": "~6.0.3",
     "vite": "^8.4.4"
   }
 }

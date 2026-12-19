@@ -43,7 +43,7 @@ $D run -d --name "$vb" --network "$net" -v "$vol_b:/usr/src/app/data" $envs ${no
 
 status=0
 $D run --rm --name "$vc" --network "$net" -v "$dir:/compare:ro" -e "COMPARE_SECRET=${COMPARE_SECRET:-compare-secret}" \
-  oven/bun:1.4.5-slim bun /compare/compare.ts "http://$va:3000" "http://$vb:3000" $shared --wait || status=$?
+  oven/bun:1.5.0-slim bun /compare/compare.ts "http://$va:3000" "http://$vb:3000" $shared --wait || status=$?
 if [ "$status" -ne 0 ]; then
   echo "--- A のログ" && $D logs "$va" 2>&1 | tail -20
   echo "--- B のログ" && $D logs "$vb" 2>&1 | tail -20
