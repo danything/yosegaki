@@ -8,7 +8,7 @@ ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:dcff5b9a
 ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/runtime-deps:11.0.1-resolute-chiseled@sha256:35afbb04b2c3bef1648e794eec329de7124c1bc492fcfd3e600dbd704e5e8f90
 
 # 埋め込み (widget-dist/) と、その中に入る npm のパッケージのライセンス
-FROM oven/bun:1.4.5-slim AS widget
+FROM oven/bun:1.5.0-slim AS widget
 WORKDIR /usr/src/app
 ENV NODE_ENV=production
 COPY package.json bun.lock ./
