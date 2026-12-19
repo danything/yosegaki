@@ -75,7 +75,6 @@ function entry(): Plugin {
           outDir,
           emptyOutDir: false,
           target,
-          minify: true,
         },
       });
     },
@@ -85,7 +84,6 @@ function entry(): Plugin {
 export default defineConfig(({ command }) => ({
   plugins: [
     svelte({
-      configFile: false,
       emitCss: false,
       compilerOptions: { css: "injected", discloseVersion: false },
       // Svelte の警告はビルドで落とす
@@ -99,10 +97,7 @@ export default defineConfig(({ command }) => ({
   define,
   build: {
     outDir,
-    // 前のビルドのハッシュ付きチャンクを残すと、サーバがそれも抱え込んでしまう
-    emptyOutDir: true,
     target,
-    minify: true,
     // 後から読むチャンクは import() でそのまま取る。先読みの補助コードは要らない
     modulePreload: false,
     rollupOptions: {

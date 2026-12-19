@@ -1,22 +1,14 @@
 /node_modules
 /data/
-/coverage
-.DS_Store
-*.pem
-*.tsbuildinfo
-.env*
 /widget-dist/
-
-# イメージに入らないもの。ここを触ってもビルドキャッシュが飛ばないようにする
+/dotnet/**/bin/
+/dotnet/**/obj/
+.env*
+*.pem
+# イメージに入らないもの (ここが変わってもキャッシュを捨てない)
 /charts
 /.github
 /.claude
-/.vscode
 /README.md
 /renovate.json
-/compose.yml
-/compose.override.yml
-
-# .NET (dotnet/) の手元のビルド結果
-/dotnet/**/bin/
-/dotnet/**/obj/
+/compose*.yml

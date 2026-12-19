@@ -228,7 +228,7 @@ docker build -t yosegaki .                         # 本番と同じイメージ
 # 埋め込み (Bun)
 bun i
 bun run dev:widget   # 埋め込みを監視ビルド
-bun run lint         # bun lint (.oxlintrc.json を読む) + bun fmt --check (整形は bun run format)
+bun run lint         # bun lint (Bun の既定の規則) + bun fmt --check (整形は bun run format)
 bun run check        # 型 (bun check。.svelte は @sveltejs/ts-content-mapper で。Node が要る)
 ```
 

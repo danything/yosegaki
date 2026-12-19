@@ -14,13 +14,17 @@ export function load<T>(key: string, fallback: T): T {
 export function save(key: string, value: unknown): void {
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(value));
-  } catch {}
+  } catch {
+    // ストレージが使えない環境 (プライベートモードなど) では覚えない
+  }
 }
 
 export function remove(key: string): void {
   try {
     localStorage.removeItem(PREFIX + key);
-  } catch {}
+  } catch {
+    // ストレージが使えない環境 (プライベートモードなど) では覚えない
+  }
 }
 
 const TOKEN = `${PREFIX}admin`;
@@ -40,13 +44,17 @@ export function loadToken(): string | null {
 export function saveToken(token: string): void {
   try {
     sessionStorage.setItem(TOKEN, token);
-  } catch {}
+  } catch {
+    // ストレージが使えない環境 (プライベートモードなど) では覚えない
+  }
 }
 
 export function clearToken(): void {
   try {
     sessionStorage.removeItem(TOKEN);
-  } catch {}
+  } catch {
+    // ストレージが使えない環境 (プライベートモードなど) では覚えない
+  }
   // 以前の版が localStorage に置いていたもの
   remove("admin");
 }
