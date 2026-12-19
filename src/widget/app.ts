@@ -1,14 +1,12 @@
 // 埋め込みの本体。embed.js (main.ts) が init のときに import() で読む。
-// Svelte のランタイムと描画はここから先にだけあり、通知パネルと Turnstile は
-// さらに使うときに別チャンクで読む。
-import { mount, unmount } from "svelte";
-
+// 描画はここから先にだけあり、通知パネルと Turnstile はさらに使うときに読む。
 import { detectLang, type Lang } from "./i18n";
-import { Store } from "./store.svelte";
+import { Store } from "./store";
 import type { Sort } from "./types";
-import Widget from "./Widget.svelte";
+import { mountWidget } from "./Widget";
 
-import css from "./widget.css?inline";
+/** build.ts が縮めた widget.css を入れる */
+declare const __CSS__: string;
 
 /** main.ts が解決し終えた設定。server は末尾の / を落としてある */
 export interface MountOptions {
@@ -27,7 +25,7 @@ function injectCss(): void {
   if (document.getElementById("yosegaki-style")) return;
   const style = document.createElement("style");
   style.id = "yosegaki-style";
-  style.textContent = css;
+  style.textContent = __CSS__;
   document.head.appendChild(style);
 }
 
@@ -47,6 +45,5 @@ export function start(
     limit: opts.limit,
     adminHash: opts.adminHash,
   });
-  const app = mount(Widget, { target, props: { store } });
-  return { store, destroy: () => unmount(app) };
+  return { store, destroy: mountWidget(target, store) };
 }

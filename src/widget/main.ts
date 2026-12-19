@@ -1,9 +1,9 @@
-// embed.js。<script> で読ませる小さな入口で、Svelte も描画も持たない。
+// embed.js。<script> で読ませる小さな入口で、描画は持たない。
 // init されたら本体 (app.ts とその先のチャンク) を import() で取りに行く。
 // 本体はファイル名にハッシュが入っていて immutable で配るので、2 回目からは
 // この入口の再検証だけで済む。
 import type { Lang } from "./i18n";
-import type { Store } from "./store.svelte";
+import type { Store } from "./store";
 import type { Sort } from "./types";
 
 export interface InitOptions {
@@ -39,7 +39,7 @@ export interface Instance {
 }
 
 declare const __VERSION__: string;
-/** vite.widget.config.ts が本体のファイル名 (embed/app-<hash>.js) を入れる */
+/** build.ts が本体のファイル名 (embed/app-<hash>.js) を入れる */
 declare const __APP__: string;
 /** 本体が静的に import するチャンク。本体と同時に取りに行く */
 declare const __APP_DEPS__: string[];
@@ -59,12 +59,11 @@ let loading: Promise<App> | null = null;
 function loadApp(): Promise<App> {
   if (loading) return loading;
   // 依存を並べて取りに行くだけ。失敗したら本体の import の方で拾う
-  for (const d of __APP_DEPS__)
-    import(/* @vite-ignore */ base + d).catch(() => {});
-  loading = import(/* @vite-ignore */ base + __APP__)
+  for (const d of __APP_DEPS__) import(base + d).catch(() => {});
+  loading = import(base + __APP__)
     // 古い embed.js がキャッシュに残っていて、指している本体がもう無い
     // (デプロイの直後)。今の本体を指す embed/app.js から取り直す
-    .catch(() => import(/* @vite-ignore */ `${base}embed/app.js`))
+    .catch(() => import(`${base}embed/app.js`))
     .catch((e) => {
       // 次の init でやり直せるように
       loading = null;
@@ -197,3 +196,6 @@ if (script && script.dataset.auto !== "false") {
     document.addEventListener("DOMContentLoaded", run);
   else run();
 }
+
+// <script> で読んだページからは window.Yosegaki で使う
+Object.assign(globalThis, { Yosegaki: { version, init, counts } });

@@ -7,19 +7,13 @@
 ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:dcff5b9a2df3503e29e1c906b9ae75644083efc2d4ee723070320a59c7d153f9
 ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/runtime-deps:11.0.1-resolute-chiseled@sha256:35afbb04b2c3bef1648e794eec329de7124c1bc492fcfd3e600dbd704e5e8f90
 
-# 埋め込み (widget-dist/) と、その中に入る npm のパッケージのライセンス
+# 埋め込み (widget-dist/)。Bun の bun build だけで組めるので、npm のパッケージは入れない
 FROM oven/bun:1.5.0-slim AS widget
 WORKDIR /usr/src/app
-ENV NODE_ENV=production
-COPY package.json bun.lock ./
-RUN bun i --frozen-lockfile
-COPY . .
-RUN bun run build:widget \
- && mkdir -p /out/widget && cp -r widget-dist/. /out/widget/ && cp src/widget/widget.css /out/widget/ \
- && for p in svelte clsx esm-env; do \
-      mkdir -p "/out/licenses/npm/$p" && cp node_modules/$p/package.json "/out/licenses/npm/$p/" \
-      && find "node_modules/$p" -maxdepth 1 -type f -iname 'license*' -exec cp -t "/out/licenses/npm/$p/" {} + || exit 1; \
-    done
+COPY package.json ./
+COPY src/widget/ src/widget/
+RUN bun src/widget/build.ts \
+ && mkdir -p /out/widget && cp -r widget-dist/. /out/widget/ && cp src/widget/widget.css /out/widget/
 
 FROM ${SDK_IMAGE} AS test
 WORKDIR /src
@@ -68,7 +62,6 @@ COPY --from=build --chown=1000:1000 /out/data ./data
 COPY --from=build /out/app ./
 COPY --from=build /out/licenses ./licenses
 COPY --from=widget /out/widget ./widget
-COPY --from=widget /out/licenses ./licenses
 COPY static/favicon.svg ./static/
 COPY LICENSE ./licenses/yosegaki/
 USER 1000:1000

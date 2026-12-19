@@ -1,8 +1,3 @@
-# 整形 (`bun fmt`。`package.json` の format・lint から呼ぶ)。書き方は既定のまま、外すものだけ
 [fmt]
-# import を並べ替える (組の分け方は既定のまま。副作用だけの import は動かさない)
-sortImports = true
-ignorePatterns = [
-  # Helm のテンプレートは Go のテンプレートで、YAML として読めない
-  "charts/*/templates/",
-]
+# Helm のテンプレートは Go のテンプレートで、YAML として読めない
+ignorePatterns = ["charts/*/templates/"]

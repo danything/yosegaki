@@ -41,3 +41,7 @@ jobs:
       - run: sh dotnet/compare/run.sh
         env:
           B_IMAGE: yosegaki-b
+      # 埋め込みを Playwright で動かす (同じイメージ)
+      - run: sh e2e/run.sh
+        env:
+          B_IMAGE: yosegaki-b

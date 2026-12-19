@@ -6,8 +6,11 @@
 *.tsbuildinfo
 .env*
 /compose.override.yml
+/e2e/node_modules/
+/e2e/test-results/
+/e2e/*-snapshots/
 
-# build:widget の生成物。Dockerfile と dev スクリプトが作る
+# build:widget の生成物
 /widget-dist/
 
 # .NET 版のスパイク

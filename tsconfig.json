@@ -1,18 +1,4 @@
 {
-  // .svelte を TS に変換して bun check に見せる (--runExternalCode が要る。無いと TS18068 で落ちる)
-  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
-  "compilerOptions": {
-    "target": "es2022",
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "lib": ["es2022", "dom", "dom.iterable"],
-    "verbatimModuleSyntax": true,
-    "isolatedModules": true,
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
-    "noEmit": true,
-    "strict": true,
-    "types": ["bun", "vite/client"]
-  },
-  "include": ["src", "vite.widget.config.ts"]
+  "compilerOptions": { "lib": ["esnext", "dom"], "types": ["bun"] },
+  "include": ["src"]
 }

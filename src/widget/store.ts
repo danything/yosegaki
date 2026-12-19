@@ -23,10 +23,47 @@ export interface StoreOptions {
   adminHash?: string;
 }
 
+/** 書き換えると描き直しが走る値 */
+interface State {
+  config: Config | null;
+  comments: Comment[];
+  total: number;
+  count: number;
+  sort: Sort;
+  loading: boolean;
+  error: string;
+  admin: { name: string } | null;
+  author: Author;
+  replies: Comment[];
+  seen: string;
+  centerOpen: boolean;
+  /** URL の hash が adminHash と一致している (管理者ログインを出してよい) */
+  adminHint: boolean;
+  replyTo: number | null;
+  editing: number | null;
+}
+
 // 設定は 1 ページに何度 init しても 1 回しか取りに行かない
 const configCache = new Map<string, Promise<Config>>();
 
 export class Store {
+  // State の項目。下の defineProperty で、書くと changed() を呼ぶ accessor になる
+  declare config: State["config"];
+  declare comments: State["comments"];
+  declare total: State["total"];
+  declare count: State["count"];
+  declare sort: State["sort"];
+  declare loading: State["loading"];
+  declare error: State["error"];
+  declare admin: State["admin"];
+  declare author: State["author"];
+  declare replies: State["replies"];
+  declare seen: State["seen"];
+  declare centerOpen: State["centerOpen"];
+  declare adminHint: State["adminHint"];
+  declare replyTo: State["replyTo"];
+  declare editing: State["editing"];
+
   readonly api: Api;
   readonly t: Dict;
   readonly lang: Lang;
@@ -34,30 +71,11 @@ export class Store {
   readonly title: string;
   readonly url: string;
   readonly limit: number;
-
-  config = $state<Config | null>(null);
-  comments = $state<Comment[]>([]);
-  total = $state(0);
-  count = $state(0);
-  sort = $state<Sort>("newest");
-  loading = $state(false);
-  error = $state("");
-  admin = $state<{ name: string } | null>(null);
-  author = $state<Author>({ name: "", email: "", website: "", notify: false });
-  replies = $state<Comment[]>([]);
-  seen = $state("");
-  centerOpen = $state(false);
-  /** URL の hash が adminHash と一致している (管理者ログインを出してよい) */
-  adminHint = $state(false);
   readonly adminHash: string;
-  replyTo = $state<number | null>(null);
-  editing = $state<number | null>(null);
 
-  roots = $derived(this.comments.filter((c) => c.root_id === null));
-  hasMore = $derived(this.roots.length < this.total);
-  unread = $derived(
-    this.replies.filter((c) => c.created_at > this.seen).length,
-  );
+  private s: State;
+  private listeners = new Set<() => void>();
+  private queued = false;
 
   constructor(opts: StoreOptions) {
     this.api = new Api(opts.server, visitorId());
@@ -68,13 +86,61 @@ export class Store {
     this.url = opts.url;
     this.limit = opts.limit ?? 50;
     this.adminHash = opts.adminHash ?? "#yosegaki-admin";
-    this.adminHint = location.hash === this.adminHash;
-    this.sort = opts.sort ?? "newest";
-    this.author = { ...this.author, ...load<Partial<Author>>("author", {}) };
-    this.seen = load<string>("seen", "");
+    this.s = {
+      config: null,
+      comments: [],
+      total: 0,
+      count: 0,
+      sort: opts.sort ?? "newest",
+      loading: false,
+      error: "",
+      admin: null,
+      author: {
+        name: "",
+        email: "",
+        website: "",
+        notify: false,
+        ...load<Partial<Author>>("author", {}),
+      },
+      replies: [],
+      seen: load<string>("seen", ""),
+      centerOpen: false,
+      adminHint: location.hash === this.adminHash,
+      replyTo: null,
+      editing: null,
+    };
     this.api.token = loadToken();
     // 以前の版が localStorage に置いた鍵。一度ログインし直してもらう
     remove("admin");
+  }
+
+  get roots(): Comment[] {
+    return this.comments.filter((c) => c.root_id === null);
+  }
+  get hasMore(): boolean {
+    return this.roots.length < this.total;
+  }
+  get unread(): number {
+    return this.replies.filter((c) => c.created_at > this.seen).length;
+  }
+
+  /** 描き直しを頼む。同じタスクの中の変更はまとめて 1 回にする */
+  changed(): void {
+    if (this.queued) return;
+    this.queued = true;
+    queueMicrotask(() => this.flush());
+  }
+
+  /** 頼まれている描き直しを今すぐ済ませる */
+  flush(): void {
+    this.queued = false;
+    for (const fn of this.listeners) fn();
+  }
+
+  /** 変化を受け取る。戻り値で解除 */
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
   }
 
   repliesOf(rootId: number): Comment[] {
@@ -180,6 +246,11 @@ export class Store {
       this.seen = latest;
       save("seen", latest);
     }
+  }
+
+  /** 名前などを書き換えて覚える (投稿欄どうしで同じものを見る) */
+  setAuthor(patch: Partial<Author>): void {
+    this.author = { ...this.author, ...patch };
   }
 
   saveAuthor(): void {
@@ -314,7 +385,7 @@ export class Store {
     this.api.token = r.token;
     saveToken(r.token);
     this.admin = { name: r.name };
-    if (!this.author.name) this.author = { ...this.author, name: r.name };
+    if (!this.author.name) this.setAuthor({ name: r.name });
     await this.load(true);
   }
 
@@ -338,4 +409,34 @@ export class Store {
     this.comments = this.comments.filter((x) => x.id !== id);
     if (target?.root_id === null) this.total -= 1;
   }
+}
+
+const keys: (keyof State)[] = [
+  "config",
+  "comments",
+  "total",
+  "count",
+  "sort",
+  "loading",
+  "error",
+  "admin",
+  "author",
+  "replies",
+  "seen",
+  "centerOpen",
+  "adminHint",
+  "replyTo",
+  "editing",
+];
+for (const k of keys) {
+  Object.defineProperty(Store.prototype, k, {
+    get(this: { s: State }) {
+      return this.s[k];
+    },
+    set(this: { s: State; changed(): void }, v: never) {
+      if (this.s[k] === v) return;
+      this.s[k] = v;
+      this.changed();
+    },
+  });
 }

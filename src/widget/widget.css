@@ -299,15 +299,24 @@ a.ysg-name:hover {
   width: 28px;
   height: 28px;
 }
+/* 飛んできたコメントを一瞬だけ色づける。動かすのは透明度だけ (下に敷いた層を消していく) */
 .ysg-flash {
+  position: relative;
+  isolation: isolate;
+}
+.ysg-flash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--_accent) 20%, transparent);
+  opacity: 0;
+  pointer-events: none;
   animation: ysg-flash 2s ease-out;
 }
 @keyframes ysg-flash {
   from {
-    background: color-mix(in srgb, var(--_accent) 20%, transparent);
-  }
-  to {
-    background: transparent;
+    opacity: 1;
   }
 }
 
