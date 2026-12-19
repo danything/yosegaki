@@ -228,8 +228,8 @@ docker build -t yosegaki .                         # 本番と同じイメージ
 # 埋め込み (Bun)
 bun i
 bun run dev:widget   # 埋め込みを監視ビルド
-bun run lint         # oxlint + bun fmt --check (整形は bun run format)
-bun run check        # 型 (tsc)
+bun run lint         # bun lint (.oxlintrc.json を読む) + bun fmt --check (整形は bun run format)
+bun run check        # 型 (bun check。.svelte は @sveltejs/ts-content-mapper で。Node が要る)
 ```
 
 [genkan](https://github.com/DAnything/genkan) があれば `docker compose up` で https://yosegaki.localhost に本番と同じイメージが立ち、トップのデモページにそのサーバ自身の埋め込みが貼ってある。
