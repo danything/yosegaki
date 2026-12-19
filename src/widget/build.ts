@@ -14,16 +14,17 @@ const out = "widget-dist";
 await rm(out, { recursive: true, force: true });
 
 async function build(config: Bun.BuildConfig) {
-  const r = await Bun.build({ minify: true, ...config });
+  const r = await Bun.build({ minify: true, metafile: true, ...config });
   if (!r.success) throw new AggregateError(r.logs, "build failed");
-  return r.outputs;
+  return r;
 }
 
 // CSS は縮めて本体に文字列で抱え込み、実行時に <style> として差す
-const [css] = await build({ entrypoints: ["src/widget/widget.css"] });
+const css = (await build({ entrypoints: ["src/widget/widget.css"] }))
+  .outputs[0]!;
 const define = {
   __VERSION__: JSON.stringify(pkg.version),
-  __CSS__: JSON.stringify(await css!.text()),
+  __CSS__: JSON.stringify(await css.text()),
 };
 
 const app = await build({
@@ -34,14 +35,15 @@ const app = await build({
   naming: "[name]-[hash].[ext]",
   define,
 });
-const entry = app.find((o) => o.kind === "entry-point")!;
-const file = basename(entry.path);
+const file = basename(app.outputs.find((o) => o.kind === "entry-point")!.path);
 await Bun.write(`${out}/embed/app.js`, `export*from"./${file}";\n`);
 // 本体が静的に import するチャンク (通知パネルと共有する部品)。本体を読んでから見つけると
 // 1 往復遅れるので、入口から同時に取りに行かせる
-const deps = [...(await entry.text()).matchAll(/from"\.\/([\w-]+\.js)"/g)].map(
-  (m) => `embed/${m[1]}`,
-);
+const deps = app
+  .metafile!.outputs[`./${file}`]!.imports.filter(
+    (i) => i.kind === "import-statement",
+  )
+  .map((i) => `embed/${basename(i.path)}`);
 
 await build({
   entrypoints: ["src/widget/main.ts"],
