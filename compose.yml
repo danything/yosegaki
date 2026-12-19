@@ -1,5 +1,4 @@
-# ローカルで本番と同じイメージを動かす。genkan (https://github.com/DAnything/genkan) 経由で
-# https://yosegaki.localhost で開く。秘密は compose.override.yml に書く。
+# 本番と同じイメージを genkan (https://github.com/DAnything/genkan) 経由で https://yosegaki.localhost に出す。秘密は compose.override.yml
 services:
   yosegaki:
     build: .

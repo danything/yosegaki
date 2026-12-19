@@ -228,7 +228,7 @@ docker build -t yosegaki .                         # 本番と同じイメージ
 # 埋め込み (Bun)
 bun i
 bun run build:widget # 埋め込みを widget-dist/ に組む (src/widget/build.ts、bun build)
-bun run lint         # bun lint + bun fmt --check (整形は bun run format)
+bun run lint         # bun lint (Bun の既定の規則) + bun fmt --check (整形は bun run format)
 bun run check        # 型 (bun check)
 ```
 

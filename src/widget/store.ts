@@ -214,7 +214,9 @@ export class Store {
       this.replies = (
         await this.api.get<Feed>("/me/replies?limit=50")
       ).comments;
-    } catch {}
+    } catch {
+      // 取れなければ前の一覧のまま
+    }
   }
 
   feed(
